@@ -1,0 +1,1780 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Trading Journal | Premium Trading Operating System</title>
+    <!-- Premium Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700;800&family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Google Material Symbols -->
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet" />
+    <link rel="icon" type="image/x-icon" href="favicon.ico">
+    <link rel="apple-touch-icon" sizes="180x180" href="favicon.png">
+    <link rel="icon" type="image/png" sizes="512x512" href="favicon.png">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <!-- AUTHENTICATION COMMAND CENTER -->
+    <div id="auth-container" class="auth-container hidden">
+        <div class="auth-box">
+            <!-- Header -->
+            <div class="auth-header">
+                <span class="material-symbols-outlined auth-logo-icon">insights</span>
+                <h2 id="auth-title">TRADING JOURNAL</h2>
+                <p id="auth-subtitle">Discipline. Consistency. Growth.</p>
+            </div>
+            
+            <!-- Alert message area -->
+            <div id="auth-alert" class="auth-alert hidden"></div>
+
+            <!-- LOGIN VIEW -->
+            <div id="auth-login-view" class="auth-view">
+                <form onsubmit="app.handleLogin(event)">
+                    <div class="form-group mb-4">
+                        <label for="login-email">Email Address</label>
+                        <input type="email" id="login-email" required placeholder="Enter email...">
+                    </div>
+                    <div class="form-group mb-4">
+                        <label for="login-password">Password</label>
+                        <div class="password-input-wrapper">
+                            <input type="password" id="login-password" required placeholder="Enter password...">
+                            <button type="button" class="password-toggle-btn" onclick="app.togglePasswordVisibility('login-password')" aria-label="Toggle password visibility">
+                                <span class="material-symbols-outlined">visibility</span>
+                            </button>
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-full mt-2" id="btn-login-submit">
+                        <span class="material-symbols-outlined" style="font-size: 18px;">login</span> Login
+                    </button>
+                </form>
+                <div class="auth-footer-actions">
+                    <button class="btn-text" onclick="app.showAuthView('signup')">Create Account</button>
+                    <button class="btn-text" onclick="app.showAuthView('forgot')">Forgot Password?</button>
+                </div>
+            </div>
+
+            <!-- SIGNUP VIEW -->
+            <div id="auth-signup-view" class="auth-view hidden">
+                <form onsubmit="app.handleSignup(event)">
+                    <div class="form-group mb-4">
+                        <label for="signup-email">Email Address</label>
+                        <input type="email" id="signup-email" required placeholder="Enter email...">
+                    </div>
+                    <div class="form-group mb-4">
+                        <label for="signup-password">Password</label>
+                        <div class="password-input-wrapper">
+                            <input type="password" id="signup-password" required placeholder="Enter password...">
+                            <button type="button" class="password-toggle-btn" onclick="app.togglePasswordVisibility('signup-password')" aria-label="Toggle password visibility">
+                                <span class="material-symbols-outlined">visibility</span>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="form-group mb-4">
+                        <label for="signup-confirm-password">Confirm Password</label>
+                        <div class="password-input-wrapper">
+                            <input type="password" id="signup-confirm-password" required placeholder="Confirm password...">
+                            <button type="button" class="password-toggle-btn" onclick="app.togglePasswordVisibility('signup-confirm-password')" aria-label="Toggle password visibility">
+                                <span class="material-symbols-outlined">visibility</span>
+                            </button>
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-full mt-2" id="btn-signup-submit">
+                        <span class="material-symbols-outlined" style="font-size: 18px;">person_add</span> Create Account
+                    </button>
+                </form>
+                <div class="auth-footer-actions">
+                    <button class="btn-text" onclick="app.showAuthView('login')">Already have an account? Login</button>
+                </div>
+            </div>
+
+            <!-- FORGOT PASSWORD VIEW -->
+            <div id="auth-forgot-view" class="auth-view hidden">
+                <form onsubmit="app.handleForgotPassword(event)">
+                    <div class="form-group mb-4">
+                        <label for="forgot-email">Email Address</label>
+                        <input type="email" id="forgot-email" required placeholder="Enter email...">
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-full mt-2" id="btn-forgot-submit">
+                        <span class="material-symbols-outlined" style="font-size: 18px;">mail</span> Send Reset Link
+                    </button>
+                </form>
+                <p style="font-size: 11px; color: var(--color-secondary-text); opacity: 0.7; text-align: center; margin-top: 12px; margin-bottom: 0;">
+                    Check your Spam/Junk folder if you don't receive the email within a few minutes.
+                </p>
+                <div class="auth-footer-actions">
+                    <button class="btn-text" onclick="app.showAuthView('login')">Back to Login</button>
+                </div>
+            </div>
+
+            <!-- EMAIL VERIFICATION WAITING VIEW -->
+            <div id="auth-verify-waiting-view" class="auth-view hidden">
+                <div class="verify-waiting-content" style="text-align: center; display: flex; flex-direction: column; gap: 16px; align-items: center;">
+                    <span class="material-symbols-outlined" style="font-size: 48px; color: var(--color-accent-purple); animation: pulse 2s infinite; filter: drop-shadow(0 0 10px rgba(139, 92, 246, 0.45));">mark_email_read</span>
+                    <p style="font-size: 14px; color: var(--color-primary-text); line-height: 1.6; margin: 0;">
+                        We've sent a verification link to:<br>
+                        <strong id="verify-email-display" style="color: var(--color-accent-purple); font-size: 15px; word-break: break-all;">user@email.com</strong>
+                    </p>
+                    <p style="font-size: 13px; color: var(--color-secondary-text); line-height: 1.5; margin: 0; opacity: 0.85;">
+                        Please verify your email before accessing your Trading Journal account.
+                    </p>
+                    
+                    <button id="btn-resend-email" class="btn btn-primary btn-full mt-2" style="width: 100%; display: flex; align-items: center; justify-content: center; gap: 8px;" onclick="app.handleResendVerification(event)">
+                        Resend Verification Email
+                    </button>
+                    
+                    <div class="spam-notice-box" style="background: rgba(255, 255, 255, 0.03); border: 1px solid rgba(255, 255, 255, 0.05); border-radius: 12px; padding: 16px; margin-top: 8px; text-align: left; width: 100%;">
+                        <span style="font-size: 11px; font-weight: 700; color: var(--color-primary-text); display: block; margin-bottom: 8px; text-transform: uppercase; letter-spacing: 0.05em; opacity: 0.9;">Didn't receive the email?</span>
+                        <ul style="margin: 0; padding-left: 18px; font-size: 12px; color: var(--color-secondary-text); display: flex; flex-direction: column; gap: 4px; list-style-type: disc !important;">
+                            <li>Check Spam/Junk folder</li>
+                            <li>Check Promotions tab</li>
+                            <li>Wait a few minutes</li>
+                            <li>Then use Resend Email</li>
+                        </ul>
+                    </div>
+                </div>
+                <div class="auth-footer-actions" style="justify-content: center;">
+                    <button class="btn-text" onclick="app.showAuthView('login')">Back to Login</button>
+                </div>
+            </div>
+
+            <!-- EMAIL VERIFIED SUCCESS SCREEN -->
+            <div id="auth-verify-success-view" class="auth-view hidden">
+                <div class="verify-success-content" style="text-align: center; display: flex; flex-direction: column; gap: 16px; align-items: center; padding: 20px 0;">
+                    <span class="material-symbols-outlined" style="font-size: 64px; color: var(--color-profit); animation: bounceIn 0.8s cubic-bezier(0.175, 0.885, 0.32, 1.275); filter: drop-shadow(0 0 15px rgba(34, 197, 94, 0.3));">check_circle</span>
+                    <p style="font-size: 18px; font-weight: 700; color: var(--color-primary-text); margin: 0; letter-spacing: 0.02em;">✓ Email Verified</p>
+                    <p style="font-size: 14px; color: var(--color-secondary-text); margin: 0; opacity: 0.9;">
+                        Your account has been verified successfully.
+                    </p>
+                    <div style="display: flex; align-items: center; gap: 8px; margin-top: 16px; background: rgba(139, 92, 246, 0.08); padding: 8px 16px; border-radius: 20px; border: 1px solid rgba(139, 92, 246, 0.15);">
+                        <span class="material-symbols-outlined spinner" style="font-size: 18px; color: var(--color-accent-purple); animation: spin 1s linear infinite;">sync</span>
+                        <span style="font-size: 13px; color: var(--color-primary-text); font-weight: 500;">Redirecting...</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- RESET PASSWORD VIEW -->
+            <div id="auth-reset-password-view" class="auth-view hidden">
+                <form onsubmit="app.handleResetPasswordSubmit(event)">
+                    <div class="form-group mb-4">
+                        <label for="reset-password">New Password</label>
+                        <div class="password-input-wrapper">
+                            <input type="password" id="reset-password" required placeholder="Enter new password...">
+                            <button type="button" class="password-toggle-btn" onclick="app.togglePasswordVisibility('reset-password')" aria-label="Toggle password visibility">
+                                <span class="material-symbols-outlined">visibility</span>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="form-group mb-4">
+                        <label for="reset-confirm-password">Confirm Password</label>
+                        <div class="password-input-wrapper">
+                            <input type="password" id="reset-confirm-password" required placeholder="Confirm new password...">
+                            <button type="button" class="password-toggle-btn" onclick="app.togglePasswordVisibility('reset-confirm-password')" aria-label="Toggle password visibility">
+                                <span class="material-symbols-outlined">visibility</span>
+                            </button>
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-full mt-2" id="btn-reset-submit" style="width: 100%; display: flex; align-items: center; justify-content: center; gap: 8px;">
+                        <span class="material-symbols-outlined" style="font-size: 18px;">lock_reset</span> Update Password
+                    </button>
+                </form>
+                <div class="auth-footer-actions" style="justify-content: center;">
+                    <button class="btn-text" onclick="app.handleCancelResetPassword()">Back to Login</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MOBILE HEADER / HAMBURGER BAR -->
+    <div class="mobile-nav-bar">
+        <button class="btn-hamburger" id="btn-hamburger" onclick="app.toggleMobileSidebar()">
+            <span class="material-symbols-outlined">menu</span>
+        </button>
+        <span class="mobile-brand" id="mobile-brand">Trading Journal</span>
+    </div>
+
+    <!-- SIDEBAR NAVIGATION -->
+    <div class="sidebar" id="sidebar">
+        <div class="sidebar-header">
+            <div class="sidebar-waves">
+                <svg class="editorial-waves" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"
+                viewBox="0 24 150 28" preserveAspectRatio="none" shape-rendering="auto">
+                    <defs>
+                        <path id="gentle-wave" d="M-160 44c30 0 58-18 88-18s58 18 88 18 58-18 88-18 58 18 88 18 v44h-352z" />
+                    </defs>
+                    <g class="parallax-waves">
+                        <use xlink:href="#gentle-wave" x="48" y="0" class="wave-path wave-path-1" />
+                        <use xlink:href="#gentle-wave" x="48" y="3" class="wave-path wave-path-2" />
+                        <use xlink:href="#gentle-wave" x="48" y="5" class="wave-path wave-path-3" />
+                        <use xlink:href="#gentle-wave" x="48" y="7" class="wave-path wave-path-4" />
+                    </g>
+                </svg>
+            </div>
+            <span class="material-symbols-outlined sidebar-logo-icon">insights</span>
+            <span class="sidebar-logo-text" id="sidebar-logo-text">Trading Journal</span>
+        </div>
+        <nav class="sidebar-nav">
+            <button class="nav-link active" id="nav-link-dashboard" onclick="app.switchPage('dashboard')">
+                <span class="material-symbols-outlined">dashboard</span>
+                <span class="nav-label">Dashboard</span>
+            </button>
+            <button class="nav-link" id="nav-link-journal" onclick="app.switchPage('journal')">
+                <span class="material-symbols-outlined">book</span>
+                <span class="nav-label">Trading Journal</span>
+            </button>
+            <button class="nav-link" id="nav-link-analytics" onclick="app.switchPage('analytics')">
+                <span class="material-symbols-outlined">monitoring</span>
+                <span class="nav-label">Analytics</span>
+            </button>
+            <button class="nav-link" id="nav-link-goals" onclick="app.switchPage('goals')">
+                <span class="material-symbols-outlined">track_changes</span>
+                <span class="nav-label">Goals</span>
+            </button>
+            <button class="nav-link" id="nav-link-psychology" onclick="app.switchPage('psychology')">
+                <span class="material-symbols-outlined">psychology</span>
+                <span class="nav-label">Rules &amp; Mindset</span>
+            </button>
+            <button class="nav-link" id="nav-link-settings" onclick="app.switchPage('settings')">
+                <span class="material-symbols-outlined">settings</span>
+                <span class="nav-label">Settings</span>
+            </button>
+            <div class="sidebar-account" id="sidebar-account" onclick="app.handleAccountClick()" style="margin-top: auto; border-top: 1px solid var(--color-border);">
+                <span class="material-symbols-outlined account-icon">person</span>
+                <span class="nav-label account-email" id="sidebar-account-email">Loading...</span>
+            </div>
+            <div class="sidebar-sync-status" id="sidebar-sync-status" style="padding: 10px 14px; font-size: 11px; display: flex; align-items: center; gap: 12px; background: transparent;">
+                <span class="sync-status-dot-wrapper" style="width: 24px; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;">
+                    <span class="sync-status-dot" id="sync-status-dot" style="width: 8px; height: 8px; border-radius: 50%; background-color: var(--color-profit); box-shadow: 0 0 8px var(--color-profit); transition: background-color 0.3s, box-shadow 0.3s;"></span>
+                </span>
+                <span class="nav-label" id="sync-status-text" style="color: var(--color-secondary-text); font-weight: 500; font-family: inherit; font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">Cloud Synced</span>
+            </div>
+            <button class="nav-link" id="nav-link-logout" onclick="app.handleLogout()" style="color: var(--color-loss);">
+                <span class="material-symbols-outlined">logout</span>
+                <span class="nav-label">Logout</span>
+            </button>
+        </nav>
+        <div class="sidebar-footer">
+            <button class="btn-sidebar-collapse" id="btn-sidebar-collapse" onclick="app.toggleSidebarCollapse()" title="Toggle Sidebar">
+                <span class="material-symbols-outlined" id="collapse-icon">keyboard_double_arrow_left</span>
+                <span class="nav-label">Collapse</span>
+            </button>
+        </div>
+    </div>
+    <div class="sidebar-backdrop" onclick="app.toggleMobileSidebar()"></div>
+
+    <!-- MAIN VIEWPORT CONTAINER -->
+    <div class="main-viewport" id="main-viewport">
+        <!-- ================= PAGE 1: DASHBOARD ================= -->
+        <div id="page-dashboard" class="page-view">
+            <!-- HERO HEADER CENTERPIECE -->
+            <header id="hero-header" class="hero-section">
+                <div class="hero-readability-overlay"></div>
+                <div class="hero-content">
+                    <h1 id="hero-title">Trading Journal</h1>
+                    <p id="hero-subtitle">Discipline. Consistency. Growth.</p>
+                    <div class="hero-actions">
+                        <button class="btn btn-primary" onclick="app.openTradeModal()">
+                            <span class="material-symbols-outlined">add</span>
+                            Record Trade
+                        </button>
+                        <button class="btn btn-secondary" onclick="app.switchPage('journal')">
+                            <span class="material-symbols-outlined">book</span>
+                            Open Journal
+                        </button>
+                    </div>
+                </div>
+            </header>
+
+            <!-- DYNAMIC SECTIONS LAYOUT -->
+            <div class="sections-container" id="sections-container">
+                <!-- Rendered dynamically from layout state -->
+            </div>
+        </div>
+
+        <!-- ================= PAGE 2: TRADING JOURNAL ================= -->
+        <div id="page-journal" class="page-view hidden">
+            <div class="page-header">
+                <div>
+                    <h2 class="page-title">Trading Journal</h2>
+                    <p class="page-subtitle">Historical trade records audit database</p>
+                </div>
+                <button class="btn btn-primary" onclick="app.openTradeModal()">
+                    <span class="material-symbols-outlined">add</span> Record Trade
+                </button>
+            </div>
+
+            <!-- Filters panel -->
+            <div class="journal-filter-panel">
+                <div style="display: flex; gap: 8px; width: 100%;">
+                    <div class="filter-search-box" style="flex: 1;">
+                        <span class="material-symbols-outlined search-icon">search</span>
+                        <input type="text" id="filter-search" placeholder="Search trade symbols..." oninput="app.triggerFilters()">
+                    </div>
+                    <button class="btn btn-secondary btn-icon mobile-filter-trigger-btn" id="mobile-filter-trigger-btn" onclick="app.openMobileFiltersModal()" style="display: none;" title="Filters">
+                        <span class="material-symbols-outlined">filter_list</span>
+                    </button>
+                </div>
+                <div class="filter-dropdowns" id="filter-dropdowns-container">
+                    <div class="filter-group">
+                        <label for="filter-direction">Direction</label>
+                        <select id="filter-direction" onchange="app.triggerFilters()">
+                            <option value="ALL">All Directions</option>
+                            <option value="Long">Long</option>
+                            <option value="Short">Short</option>
+                        </select>
+                    </div>
+                    <div class="filter-group">
+                        <label for="filter-strategy">Strategy</label>
+                        <select id="filter-strategy" onchange="app.triggerFilters()">
+                            <option value="ALL">All Strategies</option>
+                        </select>
+                    </div>
+                    <div class="filter-group">
+                        <label for="filter-rating">Rating</label>
+                        <select id="filter-rating" onchange="app.triggerFilters()">
+                            <option value="ALL">All Ratings</option>
+                        </select>
+                    </div>
+                    <div class="filter-group">
+                        <label for="filter-outcome">Outcome</label>
+                        <select id="filter-outcome" onchange="app.triggerFilters()">
+                            <option value="ALL">All Outcomes</option>
+                            <option value="WIN">Winning Trades</option>
+                            <option value="LOSS">Losing Trades</option>
+                        </select>
+                    </div>
+                    <div class="filter-group">
+                        <label for="filter-date-start">Start Date</label>
+                        <input type="date" id="filter-date-start" onchange="app.triggerFilters()">
+                    </div>
+                    <div class="filter-group">
+                        <label for="filter-date-end">End Date</label>
+                        <input type="date" id="filter-date-end" onchange="app.triggerFilters()">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Active Filters indicators -->
+            <div id="active-filters-indicators" class="active-filters-row hidden">
+                <span class="filters-label">Active Filters:</span>
+                <div class="filters-chips" id="active-filters-chips-container"></div>
+                <button class="btn-text" onclick="app.clearFilters()">Clear All</button>
+            </div>
+
+            <!-- Table View -->
+            <div class="desktop-journal-view">
+                <div class="table-scroll-container">
+                    <table class="journal-table" id="journal-table">
+                        <thead>
+                            <tr id="journal-table-header">
+                                <!-- Dynamic -->
+                            </tr>
+                        </thead>
+                        <tbody id="journal-table-body">
+                            <!-- Dynamic -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Mobile cards stack -->
+            <div class="mobile-journal-view" id="journal-mobile-stack">
+                <!-- Dynamic -->
+            </div>
+
+            <!-- Empty state -->
+            <div class="empty-state-card hidden" id="journal-empty-state">
+                <span class="material-symbols-outlined empty-icon">layers_clear</span>
+                <h3>No trades found</h3>
+                <p>Record your setups or adjust search parameters.</p>
+                <div class="empty-actions">
+                    <button class="btn btn-primary btn-sm" onclick="app.openTradeModal()">Add Trade</button>
+                    <button class="btn btn-secondary btn-sm" onclick="app.restoreDemoData()">Restore Demo Data</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- ================= PAGE 3: ANALYTICS ================= -->
+        <div id="page-analytics" class="page-view hidden">
+            <div class="page-header">
+                <div>
+                    <h2 class="page-title">Performance Analytics</h2>
+                    <p class="page-subtitle">Visual analysis of metrics and growth statistics</p>
+                </div>
+            </div>
+
+            <div class="analytics-grid-full">
+                <!-- Equity Curve Row -->
+                <div class="analytics-card span-12" id="page-card-chart-equity">
+                    <div class="analytics-card-header">
+                        <div>
+                            <span class="analytics-card-tag">GROWTH PROFILE</span>
+                            <h3 class="analytics-card-title">Equity Curve</h3>
+                        </div>
+                        <span class="font-mono text-xs opacity-60">Cumulative P&amp;L (Base Currency)</span>
+                    </div>
+                    <div class="chart-wrapper" id="page-equity-curve-wrapper">
+                        <!-- Rendered dynamically -->
+                    </div>
+                    <div class="chart-range-selector">
+                        <button class="btn-range" onclick="app.setGraphRange('1D')">1D</button>
+                        <button class="btn-range" onclick="app.setGraphRange('1W')">1W</button>
+                        <button class="btn-range" onclick="app.setGraphRange('1M')">1M</button>
+                        <button class="btn-range" onclick="app.setGraphRange('3M')">3M</button>
+                        <button class="btn-range" onclick="app.setGraphRange('6M')">6M</button>
+                        <button class="btn-range" onclick="app.setGraphRange('YTD')">YTD</button>
+                        <button class="btn-range" onclick="app.setGraphRange('1Y')">1Y</button>
+                        <button class="btn-range active" onclick="app.setGraphRange('ALL')">ALL</button>
+                    </div>
+                </div>
+
+                <div class="section-grid mt-4">
+                    <!-- Monthly Perf -->
+                    <div class="analytics-card span-6" id="page-card-chart-monthly-perf">
+                        <span class="analytics-card-tag">HISTORICAL PROFILE</span>
+                        <h3 class="analytics-card-title mb-4">Monthly Performance</h3>
+                        <div class="chart-wrapper monthly-perf-chart-wrapper" id="page-monthly-perf-wrapper">
+                            <!-- Rendered dynamically -->
+                        </div>
+                    </div>
+                    
+                    <!-- Win Rate Trend -->
+                    <div class="analytics-card span-6" id="page-card-chart-win-rate-trend">
+                        <span class="analytics-card-tag">WIN RATE PROGRESSION</span>
+                        <h3 class="analytics-card-title mb-4">Win Rate Trend</h3>
+                        <div class="chart-wrapper" id="page-win-rate-trend-wrapper">
+                            <!-- Rendered dynamically -->
+                        </div>
+                    </div>
+
+                    <!-- Vol Split -->
+                    <div class="analytics-card span-4" id="page-card-chart-pnl-dist">
+                        <span class="analytics-card-tag">VOLUME SPLIT</span>
+                        <h3 class="analytics-card-title mb-3">Profit vs Loss Volume</h3>
+                        <div class="pnl-distribution-chart" id="page-pnl-dist-wrapper">
+                            <!-- Rendered dynamically inside drawPNLVolumeDistribution -->
+                            <div class="dist-row">
+                                <span class="dist-label font-mono">GROSS PROFIT</span>
+                                <div class="dist-bar-container">
+                                    <div class="dist-bar bg-profit" id="page-dist-profit-bar" style="width: 0%"></div>
+                                </div>
+                                <span class="dist-val font-mono text-profit" id="page-dist-profit-val">₹0</span>
+                            </div>
+                            <div class="dist-row">
+                                <span class="dist-label font-mono">GROSS LOSS</span>
+                                <div class="dist-bar-container">
+                                    <div class="dist-bar bg-loss" id="page-dist-loss-bar" style="width: 0%"></div>
+                                </div>
+                                <span class="dist-val font-mono text-loss" id="page-dist-loss-val">₹0</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Strategy Perf -->
+                    <div class="analytics-card span-4" id="page-card-chart-strategy">
+                        <span class="analytics-card-tag">STRATEGIC ATTRIBUTION</span>
+                        <h3 class="analytics-card-title mb-4">Strategy Performance</h3>
+                        <div class="strategy-performance-chart" id="page-strategy-chart-container">
+                            <!-- Rendered dynamically -->
+                        </div>
+                    </div>
+
+                    <!-- Mistakes -->
+                    <div class="analytics-card span-4" id="page-card-chart-mistakes">
+                        <span class="analytics-card-tag">BEHAVIORAL FRICTION</span>
+                        <h3 class="analytics-card-title mb-4">Mistake Analysis</h3>
+                        <div class="mistake-analysis-container" id="page-mistake-analysis-container">
+                            <!-- Rendered dynamically -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ================= PAGE 4: GOALS ================= -->
+        <div id="page-goals" class="page-view hidden">
+            <div class="page-header">
+                <div>
+                    <h2 class="page-title">Mission Objectives</h2>
+                </div>
+                <div class="goals-header-actions" style="display: flex; gap: var(--space-sm); align-items: center;">
+                    <button class="btn btn-secondary" id="btn-toggle-goals-mode" onclick="app.toggleGoalsMode()">
+                        <span class="material-symbols-outlined" style="font-size:18px; margin-right: 4px;">edit</span> Edit Mode
+                    </button>
+                    <button class="btn btn-primary hidden" id="btn-add-goal" onclick="app.addGoal()">
+                        <span class="material-symbols-outlined" style="font-size:18px; margin-right: 2px;">add</span> Add Objective
+                    </button>
+                </div>
+            </div>
+            
+            <div class="goals-split-layout">
+                <!-- Left Side: Financial Target -->
+                <div class="goals-left-panel">
+                    <div class="analytics-card" id="goals-page-target-card" style="padding: 24px; display: flex; flex-direction: column; gap: var(--space-md);">
+                        <div class="analytics-card-header" style="margin-bottom:0;">
+                            <div>
+                                <span class="analytics-card-tag">FINANCIAL TARGET</span>
+                                <h3 class="analytics-card-title">Monthly Profit Target</h3>
+                            </div>
+                        </div>
+                        <div class="goals-page-progress-section" style="margin: 16px 0;">
+                            <div class="flex-row-between" style="display:flex; justify-content:space-between; margin-bottom:8px; font-family:var(--font-mono); font-size:14px;">
+                                <span id="goals-page-progress-val">₹0.00 / ₹10,000.00</span>
+                                <span id="goals-page-progress-pct" style="color:var(--color-accent-teal); font-weight:bold;">0%</span>
+                            </div>
+                            <div class="metric-progress-container" style="height: 8px; background-color: var(--color-border); border-radius: var(--radius-full); overflow: hidden;">
+                                <div class="metric-progress-bar" id="goals-page-progress-bar" style="width: 0%; height: 100%; background-color: var(--color-accent-teal);"></div>
+                            </div>
+                        </div>
+                        <div class="form-group hidden" id="goals-page-target-edit-group" style="margin-top: 12px;">
+                            <label for="goals-page-target-input">Adjust Target P&amp;L</label>
+                            <input type="number" id="goals-page-target-input" oninput="app.updateGoalTarget(this.value)" placeholder="Enter target P&L">
+                        </div>
+                        <p class="text-xs opacity-60" style="line-height: 1.5;">This progress tracks the cumulative net P&amp;L of all trades recorded in the current calendar month against your target profit goal.</p>
+                    </div>
+                </div>
+                
+                <!-- Right Side: Personal Objectives -->
+                <div class="goals-right-panel">
+                    <div class="goals-list-container" id="goals-list-container">
+                        <!-- Rendered dynamically -->
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ================= PAGE 5: RULES & PSYCHOLOGY ================= -->
+        <div id="page-psychology" class="page-view hidden">
+            <div class="page-header">
+                <div>
+                    <h2 class="page-title">Psychology &amp; Mantras</h2>
+                    <p class="page-subtitle">Personal rules, quotes, and discipline guidelines</p>
+                </div>
+                <div class="psych-header-actions" style="display: flex; gap: var(--space-sm); align-items: center;">
+                    <button class="btn btn-secondary" id="btn-toggle-psych-mode" onclick="app.togglePsychMode()">
+                        <span class="material-symbols-outlined" style="font-size:18px; margin-right: 4px;">edit</span> Edit Mode
+                    </button>
+                    <button class="btn btn-primary hidden" id="btn-add-psych-card" onclick="app.addPsychCard()" title="Add Mantra/Rule">
+                        <span class="material-symbols-outlined">add</span> Add Card
+                    </button>
+                </div>
+            </div>
+            
+            <div class="corner-grid" id="psych-cards-container">
+                <!-- Rendered dynamically -->
+            </div>
+        </div>
+
+        <!-- ================= PAGE 6: SETTINGS ================= -->
+        <div id="page-settings" class="page-view hidden">
+            <div class="page-header">
+                <div>
+                    <h2 class="page-title">Settings</h2>
+                    <p class="page-subtitle">Configure application options, dashboard layout, and schemas</p>
+                </div>
+            </div>
+
+            <div class="settings-container-layout">
+                <!-- Sidebar Tabs Navigation -->
+                <div class="settings-sidebar">
+                    <button class="settings-tab-btn active" id="btn-tab-general" onclick="app.switchSettingsTab('settings-tab-general')">
+                        <span class="material-symbols-outlined">tune</span>
+                        <span>General</span>
+                    </button>
+                    <button class="settings-tab-btn" id="btn-tab-builder" onclick="app.switchSettingsTab('settings-tab-builder')">
+                        <span class="material-symbols-outlined">dashboard_customize</span>
+                        <span>Dashboard Builder</span>
+                    </button>
+                    <button class="settings-tab-btn" id="btn-tab-fields" onclick="app.switchSettingsTab('settings-tab-fields')">
+                        <span class="material-symbols-outlined">view_week</span>
+                        <span>Fields Schema</span>
+                    </button>
+                    <button class="settings-tab-btn" id="btn-tab-columns" onclick="app.switchSettingsTab('settings-tab-columns')">
+                        <span class="material-symbols-outlined">view_column</span>
+                        <span>Table Columns</span>
+                    </button>
+                    <button class="settings-tab-btn" id="btn-tab-graphs" onclick="app.switchSettingsTab('settings-tab-graphs')">
+                        <span class="material-symbols-outlined">monitoring</span>
+                        <span>Graphs</span>
+                    </button>
+                    <button class="settings-tab-btn" id="btn-tab-data" onclick="app.switchSettingsTab('settings-tab-data')">
+                        <span class="material-symbols-outlined">database</span>
+                        <span>Data &amp; Backup</span>
+                    </button>
+                </div>
+                
+                <!-- Settings Content Area -->
+                <div class="settings-content-area">
+                    <!-- Tab 1: General Settings -->
+                    <div id="settings-tab-general" class="settings-tab-pane">
+                        <h4 class="settings-pane-title">General Application</h4>
+                        <div class="form-group mb-4">
+                            <label for="settings-app-name">Application Name</label>
+                            <input type="text" id="settings-app-name" placeholder="Trading Journal" oninput="app.updateAppName(this.value)">
+                        </div>
+                        <div class="form-group mb-4">
+                            <label for="settings-app-subtitle">Subtitle / Motto</label>
+                            <input type="text" id="settings-app-subtitle" placeholder="Protect capital first." oninput="app.updateAppSubtitle(this.value)">
+                        </div>
+                        <div class="form-group mb-4">
+                            <label for="settings-footer-text">Footer Copyright Text</label>
+                            <input type="text" id="settings-footer-text" placeholder="© 2026 Trading Journal — Built for disciplined trading." oninput="app.updateFooterText(this.value)">
+                        </div>
+                        <div class="form-group mb-4">
+                            <label for="settings-currency">Base Currency</label>
+                            <select id="settings-currency" onchange="app.updateCurrency(this.value)">
+                                <option value="INR">₹ INR (Indian Rupee)</option>
+                                <option value="USD">$ USD (US Dollar)</option>
+                                <option value="EUR">€ EUR (Euro)</option>
+                                <option value="GBP">£ GBP (British Pound)</option>
+                            </select>
+                        </div>
+                        <div class="form-group mb-4">
+                            <label for="settings-theme">Theme Preference</label>
+                            <select id="settings-theme" onchange="app.updateTheme(this.value)">
+                                <option value="dark-aurora">Dark Aurora (WebGL Canvas)</option>
+                                <option value="midnight-slate">Midnight Slate (Midnight Dark Blue-Gray)</option>
+                                <option value="light-mode">Light Mode (Clean Vercel Aesthetic)</option>
+                            </select>
+                        </div>
+                        <div class="form-group mb-4">
+                            <label for="settings-header-animation">Header Animation</label>
+                            <select id="settings-header-animation" onchange="app.updateHeaderAnimation(this.value)">
+                                <option value="enabled">Enabled (Vanta FOG)</option>
+                                <option value="disabled">Disabled (Static Background)</option>
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <!-- Tab 2: Dashboard Builder Customizer -->
+                    <div id="settings-tab-builder" class="settings-tab-pane hidden">
+                        <div class="flex-row-between mb-2">
+                            <h4 class="settings-pane-title" style="margin-bottom:0;border-bottom:none;padding-bottom:0;">Dashboard Layout Builder</h4>
+                            <button type="button" class="btn btn-primary btn-sm" onclick="app.createCustomSection()">
+                                <span class="material-symbols-outlined" style="font-size:14px; margin-right: 2px;">add</span> Create Section
+                            </button>
+                        </div>
+                        <p class="text-xs opacity-60 mb-4">Create sections and place modular widgets onto your overview dashboard dashboard.</p>
+                        
+                        <div class="column-list-wrapper" id="settings-layout-sections-list">
+                            <!-- Generated Dynamically by app.js -->
+                        </div>
+                        
+                        <div class="settings-sub-section mt-4">
+                            <h5 class="settings-sub-title">Global Widget Visibility</h5>
+                            <div class="checkbox-options-grid" id="settings-layout-widgets-checks">
+                                <!-- Generated Dynamically -->
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Tab 3: Fields Schema -->
+                    <div id="settings-tab-fields" class="settings-tab-pane hidden">
+                        <h4 class="settings-pane-title">Form Fields &amp; Schema</h4>
+                        
+                        <div class="settings-sub-section mb-4">
+                            <h5 class="settings-sub-title">Default Form Fields Visibility</h5>
+                            <div class="checkbox-options-grid" id="settings-default-fields-checks">
+                                <!-- Generated Dynamically -->
+                            </div>
+                        </div>
+                        
+                        <div class="settings-sub-section mb-4">
+                            <div class="flex-row-between mb-2">
+                                <h5 class="settings-sub-title">Custom Fields Schema</h5>
+                                <button type="button" class="btn btn-primary btn-sm" onclick="app.openAddColumnModal()" style="padding: 4px 10px; font-size: 11px;">
+                                    <span class="material-symbols-outlined" style="font-size:14px; margin-right: 2px;">add</span> Add Custom Field
+                                </button>
+                            </div>
+                            <div class="column-list-wrapper" id="settings-custom-fields-list">
+                                <!-- Generated Dynamically -->
+                            </div>
+                        </div>
+
+                        <div class="settings-sub-section mb-4">
+                            <div class="flex-row-between mb-2">
+                                <h5 class="settings-sub-title">Behavioral Mistakes Options</h5>
+                                <button type="button" class="btn btn-primary btn-sm" onclick="app.addMistakeOption()" style="padding: 4px 10px; font-size: 11px;">
+                                    <span class="material-symbols-outlined" style="font-size:14px; margin-right: 2px;">add</span> Add Mistake
+                                </button>
+                            </div>
+                            <div class="column-list-wrapper" id="settings-mistakes-list">
+                                <!-- Generated Dynamically -->
+                            </div>
+                        </div>
+
+                        <div class="settings-sub-section mb-4">
+                            <div class="flex-row-between mb-2">
+                                <h5 class="settings-sub-title">Setup Ratings Options</h5>
+                                <button type="button" class="btn btn-primary btn-sm" onclick="app.addSetupRatingOption()" style="padding: 4px 10px; font-size: 11px;">
+                                    <span class="material-symbols-outlined" style="font-size:14px; margin-right: 2px;">add</span> Add Rating
+                                </button>
+                            </div>
+                            <div class="column-list-wrapper" id="settings-ratings-list">
+                                <!-- Generated Dynamically -->
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Tab 4: Table Columns -->
+                    <div id="settings-tab-columns" class="settings-tab-pane hidden">
+                        <h4 class="settings-pane-title">Table Column Ordering</h4>
+                        <p class="text-xs opacity-60 mb-4">Configure visibility and layout positions of database table columns.</p>
+                        <div class="column-list-wrapper" id="settings-columns-config-list">
+                            <!-- Generated Dynamically -->
+                        </div>
+                        <div class="column-actions-section mt-4">
+                            <button type="button" class="btn btn-secondary btn-full" onclick="app.resetDefaultColumns()">
+                                Reset Default Columns
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <!-- Tab 5: Graph Preferences -->
+                    <div id="settings-tab-graphs" class="settings-tab-pane hidden">
+                        <h4 class="settings-pane-title">Graph Preferences</h4>
+                        <div class="form-group mb-4">
+                            <label for="settings-graph-range">Default Graph Time Range</label>
+                            <select id="settings-graph-range" onchange="app.updateGraphRangePreference(this.value)">
+                                <option value="1D">1D</option>
+                                <option value="1W">1W</option>
+                                <option value="1M">1M</option>
+                                <option value="3M">3M</option>
+                                <option value="6M">6M</option>
+                                <option value="YTD">YTD</option>
+                                <option value="1Y">1Y</option>
+                                <option value="ALL">ALL</option>
+                            </select>
+                        </div>
+                        <div class="form-group mb-4">
+                            <label class="checkbox-tag-label" style="margin-top: 10px;">
+                                <input type="checkbox" id="settings-graph-smooth" onchange="app.updateGraphSmoothPreference(this.checked)">
+                                <span>Smooth Curve (Bezier Interpolation)</span>
+                            </label>
+                        </div>
+                    </div>
+                    
+                    <!-- Tab 6: Data & Backup -->
+                    <div id="settings-tab-data" class="settings-tab-pane hidden">
+                        <h4 class="settings-pane-title">System Maintenance</h4>
+                        <p class="text-sm opacity-60 mb-4">Export your journal records and schemas, restore a previous backup, or clear the local database.</p>
+                        
+                        <div class="settings-action-buttons">
+                            <button type="button" class="btn btn-secondary btn-full mb-3" onclick="app.exportState()">
+                                <span class="material-symbols-outlined">download</span> Export Backup (JSON)
+                            </button>
+                            <button type="button" class="btn btn-secondary btn-full mb-3" onclick="document.getElementById('settings-import-file').click()">
+                                <span class="material-symbols-outlined">upload</span> Import Backup
+                            </button>
+                            <input type="file" id="settings-import-file" accept=".json" style="display: none;" onchange="app.importState(event)">
+                            <button type="button" class="btn btn-secondary btn-full mb-4" onclick="app.restoreDemoData()">
+                                <span class="material-symbols-outlined">restore</span> Restore Demo Data
+                            </button>
+                            <button type="button" class="btn btn-danger btn-full" onclick="app.openClearDataModal()">
+                                <span class="material-symbols-outlined">delete</span> Clear Database
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- MAIN FOOTER -->
+        <footer id="main-footer" class="main-footer">
+            <p id="footer-text">© 2026 Trading Journal — Built for disciplined trading.</p>
+        </footer>
+    </div>
+
+    <!-- HIDDEN WIDGET POOL / CARD TEMPLATES -->
+    <div id="widget-pool" class="hidden">
+        <!-- Metric Cards -->
+        <div class="metric-card draggable-widget" id="card-total-pl" data-widget-id="metric-total-pl">
+            <div class="metric-header">
+                <span class="metric-label">Total P&amp;L</span>
+                <span class="material-symbols-outlined metric-icon">payments</span>
+            </div>
+            <div class="metric-value font-mono" id="metric-total-pl">₹0.00</div>
+            <div class="metric-sub" id="metric-total-pl-pct">0.00% net return</div>
+        </div>
+
+        <div class="metric-card draggable-widget" id="card-win-rate" data-widget-id="metric-win-rate">
+            <div class="metric-header">
+                <span class="metric-label">Win Rate</span>
+                <span class="material-symbols-outlined metric-icon">target</span>
+            </div>
+            <div class="metric-value font-mono" id="metric-win-rate">0%</div>
+            <div class="metric-progress-container">
+                <div class="metric-progress-bar" id="metric-win-rate-bar" style="width: 0%"></div>
+            </div>
+        </div>
+
+        <div class="metric-card draggable-widget" id="card-total-trades" data-widget-id="metric-total-trades">
+            <div class="metric-header">
+                <span class="metric-label">Total Trades</span>
+                <span class="material-symbols-outlined metric-icon">reorder</span>
+            </div>
+            <div class="metric-value font-mono" id="metric-total-trades">0</div>
+            <div class="metric-sub" id="metric-active-days">0 active trading days</div>
+        </div>
+
+        <div class="metric-card draggable-widget" id="card-best-day" data-widget-id="metric-best-day">
+            <div class="metric-header">
+                <span class="metric-label">Best Day</span>
+                <span class="material-symbols-outlined metric-icon" style="color: var(--color-profit);">trending_up</span>
+            </div>
+            <div class="metric-value font-mono text-profit" id="metric-best-day">₹0.00</div>
+            <div class="metric-sub" id="metric-best-day-date">No trades yet</div>
+        </div>
+
+        <div class="metric-card draggable-widget" id="card-worst-day" data-widget-id="metric-worst-day">
+            <div class="metric-header">
+                <span class="metric-label">Worst Day</span>
+                <span class="material-symbols-outlined metric-icon" style="color: var(--color-loss);">trending_down</span>
+            </div>
+            <div class="metric-value font-mono text-loss" id="metric-worst-day">₹0.00</div>
+            <div class="metric-sub" id="metric-worst-day-date">No trades yet</div>
+        </div>
+
+        <div class="metric-card draggable-widget" id="card-avg-win" data-widget-id="metric-avg-win">
+            <div class="metric-header">
+                <span class="metric-label">Average Win</span>
+                <span class="material-symbols-outlined metric-icon">arrow_upward</span>
+            </div>
+            <div class="metric-value font-mono text-profit" id="metric-avg-win">₹0.00</div>
+            <div class="metric-sub" id="metric-avg-win-count">0 wins</div>
+        </div>
+
+        <div class="metric-card draggable-widget" id="card-avg-loss" data-widget-id="metric-avg-loss">
+            <div class="metric-header">
+                <span class="metric-label">Average Loss</span>
+                <span class="material-symbols-outlined metric-icon">arrow_downward</span>
+            </div>
+            <div class="metric-value font-mono text-loss" id="metric-avg-loss">₹0.00</div>
+            <div class="metric-sub" id="metric-avg-loss-count">0 losses</div>
+        </div>
+
+        <div class="metric-card draggable-widget" id="card-monthly-progress" data-widget-id="metric-monthly-progress">
+            <div class="metric-header">
+                <span class="metric-label">Monthly Target Progress</span>
+                <span class="material-symbols-outlined metric-icon">hourglass_empty</span>
+            </div>
+            <div class="metric-value font-mono" id="metric-monthly-progress">0%</div>
+            <div class="metric-sub" id="metric-monthly-target-desc">Target: ₹0.00</div>
+        </div>
+
+        <!-- Dynamic Charts -->
+        <div class="analytics-card span-8 draggable-widget" id="widget-chart-equity" data-widget-id="chart-equity">
+            <div class="analytics-card-header">
+                <div>
+                    <span class="analytics-card-tag">GROWTH PROFILE</span>
+                    <h3 class="analytics-card-title">Equity Curve</h3>
+                </div>
+            </div>
+            <div class="chart-wrapper" id="equity-curve-wrapper">
+                <!-- SVG Rendered Dynamically -->
+            </div>
+        </div>
+
+        <div class="analytics-card span-4 draggable-widget" id="widget-chart-target" data-widget-id="chart-target">
+            <span class="analytics-card-tag">GOAL METRIC</span>
+            <h3 class="analytics-card-title mb-4">Monthly Target</h3>
+            <div class="circular-progress-wrapper">
+                <svg class="circular-progress" viewBox="0 0 120 120">
+                    <circle class="bg" cx="60" cy="60" r="50"></circle>
+                    <circle class="fg" id="target-progress-circle" cx="60" cy="60" r="50"></circle>
+                </svg>
+                <div class="circular-progress-text">
+                    <span class="percentage font-mono" id="target-progress-percent">0%</span>
+                    <span class="label">Achieved</span>
+                </div>
+            </div>
+            <div class="target-summary-info font-mono" id="target-progress-summary">
+                ₹0.00 earned of ₹0.00
+            </div>
+        </div>
+
+        <div class="analytics-card span-4 draggable-widget" id="widget-chart-pnl-dist" data-widget-id="chart-pnl-dist">
+            <span class="analytics-card-tag">VOLUME SPLIT</span>
+            <h3 class="analytics-card-title mb-3">Profit vs Loss Volume</h3>
+            <div class="pnl-distribution-chart" id="dashboard-pnl-dist-wrapper">
+                <div class="dist-row">
+                    <span class="dist-label font-mono">GROSS PROFIT</span>
+                    <div class="dist-bar-container">
+                        <div class="dist-bar bg-profit" id="dist-profit-bar" style="width: 0%"></div>
+                    </div>
+                    <span class="dist-val font-mono text-profit" id="dist-profit-val">₹0</span>
+                </div>
+                <div class="dist-row">
+                    <span class="dist-label font-mono">GROSS LOSS</span>
+                    <div class="dist-bar-container">
+                        <div class="dist-bar bg-loss" id="dist-loss-bar" style="width: 0%"></div>
+                    </div>
+                    <span class="dist-val font-mono text-loss" id="dist-loss-val">₹0</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="analytics-card span-6 draggable-widget" id="widget-chart-strategy" data-widget-id="chart-strategy">
+            <span class="analytics-card-tag">STRATEGIC ATTRIBUTION</span>
+            <h3 class="analytics-card-title mb-4">Strategy Performance</h3>
+            <div class="strategy-performance-chart" id="strategy-chart-container-dashboard">
+                <!-- Rendered Dynamically -->
+            </div>
+        </div>
+
+        <div class="analytics-card span-6 draggable-widget" id="widget-chart-mistakes" data-widget-id="chart-mistakes">
+            <span class="analytics-card-tag">BEHAVIORAL FRICTION</span>
+            <h3 class="analytics-card-title mb-4">Mistake Analysis</h3>
+            <div class="mistake-analysis-container" id="mistake-analysis-container-dashboard">
+                <!-- Rendered Dynamically -->
+            </div>
+        </div>
+
+        <div class="analytics-card span-6 draggable-widget" id="widget-chart-monthly-perf" data-widget-id="chart-monthly-perf">
+            <span class="analytics-card-tag">HISTORICAL PROFILE</span>
+            <h3 class="analytics-card-title mb-4">Monthly Performance</h3>
+            <div class="chart-wrapper monthly-perf-chart-wrapper" id="monthly-perf-wrapper">
+                <!-- HTML Bars Rendered Dynamically -->
+            </div>
+        </div>
+
+        <div class="analytics-card span-6 draggable-widget" id="widget-chart-win-rate-trend" data-widget-id="chart-win-rate-trend">
+            <span class="analytics-card-tag">WIN RATE PROFILE</span>
+            <h3 class="analytics-card-title mb-4">Win Rate Trend</h3>
+            <div class="chart-wrapper" id="win-rate-trend-wrapper">
+                <!-- SVG Win Rate Trend Rendered Dynamically -->
+            </div>
+        </div>
+
+        <div class="additional-metrics-bar span-12 draggable-widget" id="widget-chart-streaks" data-widget-id="chart-streaks">
+            <div class="add-metric-item">
+                <span class="label">Current Streak</span>
+                <span class="value font-mono" id="metric-streak">0 Wins</span>
+            </div>
+            <div class="add-divider"></div>
+            <div class="add-metric-item">
+                <span class="label">Best Strategy</span>
+                <span class="value font-mono text-profit" id="metric-best-strategy">-</span>
+            </div>
+            <div class="add-divider"></div>
+            <div class="add-metric-item">
+                <span class="label">Worst Strategy</span>
+                <span class="value font-mono text-loss" id="metric-worst-strategy">-</span>
+            </div>
+            <div class="add-divider"></div>
+            <div class="add-metric-item">
+                <span class="label">Worst Mistake</span>
+                <span class="value font-mono text-loss" id="metric-worst-mistake">-</span>
+            </div>
+        </div>
+
+        <!-- Default Group Widgets -->
+        <div class="goals-wrapper span-12 draggable-widget" id="widget-goals-wrapper" data-widget-id="widget-goals-wrapper">
+            <div class="goal-item-card">
+                <div class="goal-card-header">
+                    <div>
+                        <span class="goal-card-tag">FINANCIAL TARGET</span>
+                        <h3 class="goal-card-title">Monthly Profit Target</h3>
+                    </div>
+                    <span class="material-symbols-outlined goal-icon">track_changes</span>
+                </div>
+                <div class="goal-input-group">
+                    <span id="goal-monthly-target-display" class="goal-numeric-display font-mono">₹10,000.00</span>
+                </div>
+                <div class="goal-progress-detail mt-4">
+                    <div class="progress-info mb-2">
+                        <span class="progress-lbl">CURRENT PROGRESS</span>
+                        <span class="progress-val font-mono" id="goal-profit-progress-val">₹0.00 / ₹10,000.00</span>
+                    </div>
+                    <div class="progress-bar-bg">
+                        <div class="progress-bar-fg" id="goal-profit-progress-bar" style="width: 0%"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="goal-item-card">
+                <div class="goal-card-header">
+                    <div>
+                        <span class="goal-card-tag">BEHAVIORAL CHALLENGE</span>
+                        <h3 class="goal-card-title">Active Challenge</h3>
+                    </div>
+                    <span class="material-symbols-outlined goal-icon">emoji_events</span>
+                </div>
+                <div id="goal-challenge-display" class="goal-text-display">No revenge trades this month.</div>
+            </div>
+        </div>
+
+        <div class="corner-grid span-12 draggable-widget" id="widget-corner-grid" data-widget-id="widget-corner-grid">
+            <div class="corner-card">
+                <div class="corner-card-header">
+                    <span class="corner-card-label">Personal Quote</span>
+                    <span class="material-symbols-outlined corner-card-icon">format_quote</span>
+                </div>
+                <div id="corner-quote-display" class="corner-text-display italic">Protect capital first.</div>
+            </div>
+            <div class="corner-card">
+                <div class="corner-card-header">
+                    <span class="corner-card-label">Trading Rule</span>
+                    <span class="material-symbols-outlined corner-card-icon text-loss">warning</span>
+                </div>
+                <div id="corner-rule-display" class="corner-text-display">Only take A+ setups.</div>
+            </div>
+            <div class="corner-card">
+                <div class="corner-card-header">
+                    <span class="corner-card-label">Current Focus</span>
+                    <span class="material-symbols-outlined corner-card-icon text-teal">my_location</span>
+                </div>
+                <div id="corner-focus-display" class="corner-text-display">Patience over impulse.</div>
+            </div>
+        </div>
+
+        <!-- NEW WIDGETS -->
+        <!-- Recent Trades Widget -->
+        <div class="journal-wrapper span-12 draggable-widget" id="widget-recent-trades" data-widget-id="recent-trades">
+            <div class="section-header-row mb-3">
+                <div>
+                    <h3 class="analytics-card-title" style="margin-bottom:2px;">Recent Trades Overview</h3>
+                    <p class="section-subtitle">Latest 8 logged setups</p>
+                </div>
+            </div>
+            <div class="desktop-journal-view">
+                <div class="table-scroll-container">
+                    <table class="journal-table">
+                        <thead>
+                            <tr id="recent-table-header"></tr>
+                        </thead>
+                        <tbody id="recent-table-body"></tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="mobile-journal-view" id="recent-mobile-stack"></div>
+            <div class="journal-footer-actions mt-3" style="display:flex;justify-content:center;">
+                <button class="btn btn-secondary btn-sm" onclick="app.switchPage('journal')" style="width:200px;justify-content:center;">
+                    <span class="material-symbols-outlined">zoom_in_map</span> View All Trades
+                </button>
+            </div>
+        </div>
+
+        <!-- Quote display Widget -->
+        <div class="corner-card draggable-widget span-4" id="widget-personal-quote" data-widget-id="personal-quote">
+            <div class="corner-card-header">
+                <span class="corner-card-label">Personal Quote</span>
+                <span class="material-symbols-outlined corner-card-icon">format_quote</span>
+            </div>
+            <div id="widget-quote-display-inline" class="corner-text-display italic">Protect capital first.</div>
+        </div>
+
+        <!-- Rule display Widget -->
+        <div class="corner-card draggable-widget span-4" id="widget-trading-rule" data-widget-id="trading-rule">
+            <div class="corner-card-header">
+                <span class="corner-card-label">Trading Rule</span>
+                <span class="material-symbols-outlined corner-card-icon text-loss">warning</span>
+            </div>
+            <div id="widget-rule-display-inline" class="corner-text-display">Only take A+ setups.</div>
+        </div>
+
+        <!-- Focus display Widget -->
+        <div class="corner-card draggable-widget span-4" id="widget-current-focus" data-widget-id="current-focus">
+            <div class="corner-card-header">
+                <span class="corner-card-label">Current Focus</span>
+                <span class="material-symbols-outlined corner-card-icon text-teal">my_location</span>
+            </div>
+            <div id="widget-focus-display-inline" class="corner-text-display">Patience over impulse.</div>
+        </div>
+
+        <!-- Custom Text Widget -->
+        <div class="corner-card draggable-widget span-4" id="widget-custom-text" data-widget-id="custom-text">
+            <div class="corner-card-header">
+                <span class="corner-card-label" id="custom-text-lbl">Note / Quote</span>
+                <span class="material-symbols-outlined corner-card-icon text-accent-purple">note_alt</span>
+            </div>
+            <div class="corner-text-display" id="custom-text-content" style="white-space:pre-wrap;">Write custom text here...</div>
+        </div>
+
+        <!-- Custom Metric Widget -->
+        <div class="metric-card draggable-widget" id="widget-custom-metric" data-widget-id="custom-metric">
+            <div class="metric-header">
+                <span class="metric-label" id="custom-metric-lbl">Custom Metric</span>
+                <span class="material-symbols-outlined metric-icon">star</span>
+            </div>
+            <div class="metric-value font-mono" id="custom-metric-value">0.00</div>
+        </div>
+
+        <!-- Custom Progress Bar Widget -->
+        <div class="metric-card draggable-widget" id="widget-custom-progress" data-widget-id="custom-progress">
+            <div class="metric-header">
+                <span class="metric-label" id="custom-progress-lbl">Custom Progress</span>
+                <span class="material-symbols-outlined metric-icon">hourglass_empty</span>
+            </div>
+            <div class="metric-value font-mono" id="custom-progress-percent">0%</div>
+            <div class="metric-sub" id="custom-progress-desc">0 of 0</div>
+            <div class="metric-progress-container">
+                <div class="metric-progress-bar" id="custom-progress-bar" style="width: 0%"></div>
+            </div>
+        </div>
+
+        <!-- Custom Notes Pad Widget -->
+        <div class="analytics-card span-6 draggable-widget" id="widget-custom-notes" data-widget-id="custom-notes">
+            <div class="analytics-card-header">
+                <div>
+                    <span class="analytics-card-tag">PAD</span>
+                    <h3 class="analytics-card-title" id="custom-notes-lbl">Notes Pad</h3>
+                </div>
+            </div>
+            <textarea class="goal-text-input" id="custom-notes-input" style="width:100%;height:140px;" placeholder="Type notes here... Saves automatically." oninput="app.saveCustomNotes(this)"></textarea>
+        </div>
+
+        <!-- Custom Counter Widget -->
+        <div class="metric-card draggable-widget" id="widget-custom-counter" data-widget-id="custom-counter">
+            <div class="metric-header">
+                <span class="metric-label" id="custom-counter-lbl">Counter</span>
+                <span class="material-symbols-outlined metric-icon">add_circle</span>
+            </div>
+            <div class="metric-value font-mono" id="custom-counter-val">0</div>
+            <button class="btn btn-secondary btn-sm mt-3" style="width:100%;justify-content:center;" onclick="app.incrementCustomCounter(this)">
+                +1 Increment
+            </button>
+        </div>
+    </div>
+
+    <!-- MODAL: RECORD TRADE -->
+    <div id="trade-modal" class="modal-overlay hidden" onclick="app.closeTradeModalOnOverlay(event)">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 class="modal-title" id="trade-modal-title">Record Trade</h3>
+                <button class="btn-close" onclick="app.closeTradeModal()">
+                    <span class="material-symbols-outlined">close</span>
+                </button>
+            </div>
+            <form id="trade-form" onsubmit="app.handleTradeFormSubmit(event)">
+                <input type="hidden" id="trade-id-field" name="id">
+                
+                <div class="modal-body-scroll">
+                    <!-- Default Form Fields -->
+                    <div class="form-grid">
+                        <div class="form-group span-6">
+                            <label for="field-date">Date</label>
+                            <input type="date" id="field-date" name="date">
+                        </div>
+                        <div class="form-group span-6">
+                            <label for="field-trade">Trade Name (Symbol)</label>
+                            <input type="text" id="field-trade" name="trade" placeholder="e.g. BTCUSDT, AAPL">
+                        </div>
+                        <div class="form-group span-6">
+                            <label for="field-direction">Direction</label>
+                            <select id="field-direction" name="direction">
+                                <option value="">- Select -</option>
+                                <option value="Long">Long</option>
+                                <option value="Short">Short</option>
+                            </select>
+                        </div>
+                        <div class="form-group span-6">
+                            <label for="field-leverage">Leverage</label>
+                            <input type="number" id="field-leverage" name="leverage" min="1" step="any" placeholder="1">
+                        </div>
+                        <div class="form-group span-6">
+                            <label for="field-roe">ROE (%)</label>
+                            <input type="number" id="field-roe" name="roe" step="any" placeholder="15.5">
+                        </div>
+                        <div class="form-group span-6">
+                            <label for="field-pl">P&amp;L ($)</label>
+                            <input type="number" id="field-pl" name="pl" step="any" placeholder="155.00">
+                        </div>
+                        <div class="form-group span-12">
+                            <label for="field-notes">Notes</label>
+                            <textarea id="field-notes" name="notes" placeholder="Analyze execution, triggers, market context..." rows="3"></textarea>
+                        </div>
+
+                        <!-- Toggle Button for Advanced Details -->
+                        <div class="span-12 flex items-center justify-center mt-3 mb-2">
+                            <button type="button" id="btn-toggle-advanced" class="btn btn-secondary btn-sm" onclick="app.toggleAdvancedFields()" style="width: 100%; justify-content: center;">
+                                <span class="material-symbols-outlined" id="advanced-toggle-icon">expand_more</span>
+                                <span id="advanced-toggle-text">Add More Details</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Collapsible Advanced Section -->
+                    <div id="modal-advanced-fields" class="advanced-section">
+                        <div class="form-grid" style="padding-top: 12px; border-top: 1px dashed var(--color-border);">
+                            <div class="form-group span-6">
+                                <label for="field-strategy">Strategy</label>
+                                <input type="text" id="field-strategy" name="strategy" placeholder="e.g. Breakout, Scalping" list="strategy-suggestions">
+                                <datalist id="strategy-suggestions">
+                                    <option value="Breakout">
+                                    <option value="Scalping">
+                                    <option value="Trend Following">
+                                    <option value="Range Trading">
+                                </datalist>
+                            </div>
+                            <div class="form-group span-6">
+                                <label for="field-capital">Capital ($)</label>
+                                <input type="number" id="field-capital" name="capital" min="0.01" step="any" placeholder="1000.00">
+                            </div>
+                            <div class="form-group span-12">
+                                <label for="field-rating">Setup Rating</label>
+                                <select id="field-rating" name="rating">
+                                    <!-- Populated dynamically -->
+                                </select>
+                            </div>
+                            <div class="form-group span-12">
+                                <label>Mistakes</label>
+                                <div class="checkbox-tags-group" id="modal-mistakes-container">
+                                    <!-- Populated dynamically -->
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Custom Columns Section -->
+                        <div class="custom-fields-section" id="custom-fields-container">
+                            <h4 class="custom-fields-title">Custom Metrics</h4>
+                            <div class="form-grid" id="custom-fields-grid">
+                                <!-- Custom inputs injected here -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" onclick="app.closeTradeModal()">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Save Trade</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL: ADD CUSTOM COLUMN -->
+    <div id="add-column-modal" class="modal-overlay hidden" onclick="app.closeAddColumnModalOnOverlay(event)">
+        <div class="modal-content max-w-sm">
+            <div class="modal-header">
+                <h3 class="modal-title" id="add-column-modal-title">Create Custom Column</h3>
+                <button class="btn-close" onclick="app.closeAddColumnModal()">
+                    <span class="material-symbols-outlined">close</span>
+                </button>
+            </div>
+            <form id="add-column-form" onsubmit="app.handleAddColumnFormSubmit(event)">
+                <input type="hidden" id="col-id-field">
+                <div class="modal-body">
+                    <div class="form-group mb-4">
+                        <label for="col-label">Column Name <span class="required">*</span></label>
+                        <input type="text" id="col-label" required placeholder="e.g. Fees, Setup Type">
+                    </div>
+                    <div class="form-group mb-4">
+                        <label for="col-type">Data Type <span class="required">*</span></label>
+                        <select id="col-type" required onchange="app.handleColumnTypeChange(event)">
+                            <option value="text">Text</option>
+                            <option value="number">Number</option>
+                            <option value="dropdown">Dropdown Options</option>
+                            <option value="checkbox">Checkbox (Yes/No)</option>
+                            <option value="date">Date</option>
+                            <option value="taglist">Tag List</option>
+                            <option value="multiselect">Multi Select</option>
+                        </select>
+                    </div>
+                    <div class="form-group hidden mb-4" id="col-options-group">
+                        <label for="col-options">Options (Comma separated) <span class="required">*</span></label>
+                        <input type="text" id="col-options" placeholder="e.g. Breakout, Reversal, Range">
+                        <p class="field-help">Separate values with commas.</p>
+                    </div>
+                    <div class="form-group mb-4" id="col-default-group">
+                        <label for="col-default">Default Value</label>
+                        <input type="text" id="col-default" placeholder="e.g. 0.00, Breakout, Tag1, etc.">
+                    </div>
+                    <div class="form-group mb-4" id="col-visibility-group">
+                        <label class="checkbox-tag-label">
+                            <input type="checkbox" id="col-visibility" checked>
+                            <span>Visible in Table Columns</span>
+                        </label>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" onclick="app.closeAddColumnModal()">Cancel</button>
+                    <button type="submit" class="btn btn-primary" id="col-submit-btn">Create Column</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL: CONFIRM DATA ERASE -->
+    <div id="clear-data-modal" class="modal-overlay hidden" onclick="app.closeClearDataModalOnOverlay(event)">
+        <div class="modal-content max-w-sm border-danger">
+            <div class="modal-header bg-danger-opaque">
+                <h3 class="modal-title text-loss flex items-center gap-2">
+                    <span class="material-symbols-outlined">warning</span>
+                    Clear All Data
+                </h3>
+                <button class="btn-close" onclick="app.closeClearDataModal()">
+                    <span class="material-symbols-outlined">close</span>
+                </button>
+            </div>
+            <form onsubmit="app.handleClearDataSubmit(event)">
+                <div class="modal-body">
+                    <p class="text-sm mb-4">This action will **permanently delete all trades**, custom schemas, goals, and mantas from local storage. This cannot be undone.</p>
+                    <p class="text-sm font-semibold mb-2">Type <span class="text-loss font-mono">DELETE</span> below to confirm:</p>
+                    <input type="text" id="clear-confirm-input" class="w-full font-mono text-center text-loss" style="letter-spacing: 0.1em;" required placeholder="Type DELETE">
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" onclick="app.closeClearDataModal()">Cancel</button>
+                    <button type="submit" class="btn btn-danger">Permanently Delete</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL: ADD WIDGET SELECTOR -->
+    <div id="add-widget-modal" class="modal-overlay hidden" onclick="app.closeAddWidgetModalOnOverlay(event)">
+        <div class="modal-content max-w-sm">
+            <div class="modal-header">
+                <div style="display:flex; align-items:center; gap:8px;">
+                    <button type="button" class="btn-icon" onclick="app.closeAddWidgetModal()" title="Back to Section Settings" style="padding:4px; display:flex; align-items:center; background:none; border:none; color:var(--color-secondary-text); cursor:pointer;">
+                        <span class="material-symbols-outlined" style="font-size:18px;">arrow_back</span>
+                    </button>
+                    <h3 class="modal-title">Select Widget Type</h3>
+                </div>
+                <button class="btn-close" onclick="app.closeEntireWidgetWorkflow()">
+                    <span class="material-symbols-outlined">close</span>
+                </button>
+            </div>
+            <div class="modal-body-scroll" style="max-height: 400px;">
+                <div class="widget-select-list">
+                    <button class="widget-select-btn" onclick="app.addWidgetToSection('pnl-card')">
+                        <span class="material-symbols-outlined icon">payments</span>
+                        <div class="text-group">
+                            <span class="title">Total P&amp;L Card</span>
+                            <span class="desc">Numeric total dashboard card</span>
+                        </div>
+                    </button>
+                    <button class="widget-select-btn" onclick="app.addWidgetToSection('win-rate-card')">
+                        <span class="material-symbols-outlined icon">target</span>
+                        <div class="text-group">
+                            <span class="title">Win Rate Card</span>
+                            <span class="desc">Numeric percentage progress card</span>
+                        </div>
+                    </button>
+                    <button class="widget-select-btn" onclick="app.addWidgetToSection('total-trades-card')">
+                        <span class="material-symbols-outlined icon">reorder</span>
+                        <div class="text-group">
+                            <span class="title">Total Trades Card</span>
+                            <span class="desc">Numeric count card</span>
+                        </div>
+                    </button>
+                    <button class="widget-select-btn" onclick="app.addWidgetToSection('best-day-card')">
+                        <span class="material-symbols-outlined icon">trending_up</span>
+                        <div class="text-group">
+                            <span class="title">Best Day Card</span>
+                            <span class="desc">Highest single day net return</span>
+                        </div>
+                    </button>
+                    <button class="widget-select-btn" onclick="app.addWidgetToSection('worst-day-card')">
+                        <span class="material-symbols-outlined icon text-loss">trending_down</span>
+                        <div class="text-group">
+                            <span class="title">Worst Day Card</span>
+                            <span class="desc">Lowest single day net return</span>
+                        </div>
+                    </button>
+                    <button class="widget-select-btn" onclick="app.addWidgetToSection('avg-win-card')">
+                        <span class="material-symbols-outlined icon">arrow_upward</span>
+                        <div class="text-group">
+                            <span class="title">Average Win Card</span>
+                            <span class="desc">Average winning trade amount</span>
+                        </div>
+                    </button>
+                    <button class="widget-select-btn" onclick="app.addWidgetToSection('avg-loss-card')">
+                        <span class="material-symbols-outlined icon text-loss">arrow_downward</span>
+                        <div class="text-group">
+                            <span class="title">Average Loss Card</span>
+                            <span class="desc">Average losing trade amount</span>
+                        </div>
+                    </button>
+                    <button class="widget-select-btn" onclick="app.addWidgetToSection('monthly-target-card')">
+                        <span class="material-symbols-outlined icon">hourglass_empty</span>
+                        <div class="text-group">
+                            <span class="title">Monthly Target Card</span>
+                            <span class="desc">Progress against monthly target</span>
+                        </div>
+                    </button>
+                    <button class="widget-select-btn" onclick="app.addWidgetToSection('recent-trades')">
+                        <span class="material-symbols-outlined icon">history</span>
+                        <div class="text-group">
+                            <span class="title">Recent Trades Overview</span>
+                            <span class="desc">Shows latest 8 setups with table layout</span>
+                        </div>
+                    </button>
+                    <button class="widget-select-btn" onclick="app.addWidgetToSection('chart-equity')">
+                        <span class="material-symbols-outlined icon">monitoring</span>
+                        <div class="text-group">
+                            <span class="title">Equity Curve Chart</span>
+                            <span class="desc">SVG linear growth graph</span>
+                        </div>
+                    </button>
+                    <button class="widget-select-btn" onclick="app.addWidgetToSection('chart-target')">
+                        <span class="material-symbols-outlined icon">donut_large</span>
+                        <div class="text-group">
+                            <span class="title">Monthly Target Progress Ring</span>
+                            <span class="desc">Circular goal completion radial ring</span>
+                        </div>
+                    </button>
+                    <button class="widget-select-btn" onclick="app.addWidgetToSection('chart-pnl-dist')">
+                        <span class="material-symbols-outlined icon">align_horizontal_left</span>
+                        <div class="text-group">
+                            <span class="title">P&amp;L Volume Distribution Bar</span>
+                            <span class="desc">Profit vs loss gross values comparison</span>
+                        </div>
+                    </button>
+                    <button class="widget-select-btn" onclick="app.addWidgetToSection('chart-strategy')">
+                        <span class="material-symbols-outlined icon">bar_chart</span>
+                        <div class="text-group">
+                            <span class="title">Strategy Performance Chart</span>
+                            <span class="desc">Breakdown metrics by setup strategies</span>
+                        </div>
+                    </button>
+                    <button class="widget-select-btn" onclick="app.addWidgetToSection('chart-mistakes')">
+                        <span class="material-symbols-outlined icon text-loss">report</span>
+                        <div class="text-group">
+                            <span class="title">Mistakes Analysis Card</span>
+                            <span class="desc">Friction count list</span>
+                        </div>
+                    </button>
+                    <button class="widget-select-btn" onclick="app.addWidgetToSection('chart-monthly-perf')">
+                        <span class="material-symbols-outlined icon">view_column</span>
+                        <div class="text-group">
+                            <span class="title">Monthly Performance Bar Chart</span>
+                            <span class="desc">Historical performance columns</span>
+                        </div>
+                    </button>
+                    <button class="widget-select-btn" onclick="app.addWidgetToSection('chart-win-rate-trend')">
+                        <span class="material-symbols-outlined icon">trending_up</span>
+                        <div class="text-group">
+                            <span class="title">Win Rate Trend Chart</span>
+                            <span class="desc">SVG win rate progression curve</span>
+                        </div>
+                    </button>
+                    <button class="widget-select-btn" onclick="app.addWidgetToSection('chart-streaks')">
+                        <span class="material-symbols-outlined icon">offline_bolt</span>
+                        <div class="text-group">
+                            <span class="title">Streaks Details Bar</span>
+                            <span class="desc">Current streak and best/worst stats</span>
+                        </div>
+                    </button>
+                    <button class="widget-select-btn" onclick="app.addWidgetToSection('personal-quote')">
+                        <span class="material-symbols-outlined icon">format_quote</span>
+                        <div class="text-group">
+                            <span class="title">Personal Quote Widget</span>
+                            <span class="desc">Displays the psychologyquote</span>
+                        </div>
+                    </button>
+                    <button class="widget-select-btn" onclick="app.addWidgetToSection('trading-rule')">
+                        <span class="material-symbols-outlined icon text-loss">warning</span>
+                        <div class="text-group">
+                            <span class="title">Trading Rule Widget</span>
+                            <span class="desc">Displays the non-negotiable rule</span>
+                        </div>
+                    </button>
+                    <button class="widget-select-btn" onclick="app.addWidgetToSection('current-focus')">
+                        <span class="material-symbols-outlined icon text-teal">my_location</span>
+                        <div class="text-group">
+                            <span class="title">Current Focus Widget</span>
+                            <span class="desc">Displays the psychological focus area</span>
+                        </div>
+                    </button>
+                    <button class="widget-select-btn" onclick="app.addWidgetToSection('custom-text')">
+                        <span class="material-symbols-outlined icon text-accent-purple">note_alt</span>
+                        <div class="text-group">
+                            <span class="title">Custom Text Widget</span>
+                            <span class="desc">Display a customized text box or markdown</span>
+                        </div>
+                    </button>
+                    <button class="widget-select-btn" onclick="app.addWidgetToSection('custom-metric')">
+                        <span class="material-symbols-outlined icon">analytics</span>
+                        <div class="text-group">
+                            <span class="title">Custom Metric Widget</span>
+                            <span class="desc">Create a card with a name and a value</span>
+                        </div>
+                    </button>
+                    <button class="widget-select-btn" onclick="app.addWidgetToSection('custom-progress')">
+                        <span class="material-symbols-outlined icon">hourglass_empty</span>
+                        <div class="text-group">
+                            <span class="title">Custom Progress Bar</span>
+                            <span class="desc">Progress indicator against a custom target</span>
+                        </div>
+                    </button>
+                    <button class="widget-select-btn" onclick="app.addWidgetToSection('custom-notes')">
+                        <span class="material-symbols-outlined icon">notes</span>
+                        <div class="text-group">
+                            <span class="title">Custom Notes Pad</span>
+                            <span class="desc">An inline scratchpad widget</span>
+                        </div>
+                    </button>
+                    <button class="widget-select-btn" onclick="app.addWidgetToSection('custom-counter')">
+                        <span class="material-symbols-outlined icon">add_circle</span>
+                        <div class="text-group">
+                            <span class="title">Custom Counter</span>
+                            <span class="desc">Card with increment button</span>
+                        </div>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: CONFIGURE CUSTOM WIDGET -->
+    <div id="config-widget-modal" class="modal-overlay hidden" onclick="app.closeConfigWidgetModalOnOverlay(event)">
+        <div class="modal-content max-w-sm">
+            <div class="modal-header">
+                <div style="display:flex; align-items:center; gap:8px;">
+                    <button type="button" class="btn-icon" onclick="app.closeConfigWidgetModal()" title="Back to Section Settings" style="padding:4px; display:flex; align-items:center; background:none; border:none; color:var(--color-secondary-text); cursor:pointer;">
+                        <span class="material-symbols-outlined" style="font-size:18px;">arrow_back</span>
+                    </button>
+                    <h3 class="modal-title">Configure Widget</h3>
+                </div>
+                <button class="btn-close" onclick="app.closeEntireWidgetWorkflow()">
+                    <span class="material-symbols-outlined">close</span>
+                </button>
+            </div>
+            <form id="config-widget-form" onsubmit="app.handleConfigWidgetSubmit(event)">
+                <input type="hidden" id="config-widget-id">
+                <input type="hidden" id="config-widget-section-id">
+                
+                <div class="modal-body" id="config-widget-fields-container">
+                    <!-- Configured dynamically depending on widget type -->
+                </div>
+                
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" onclick="app.closeConfigWidgetModal()">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Save Settings</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL: CONFIGURE SECTION -->
+    <div id="config-section-modal" class="modal-overlay hidden" onclick="app.closeConfigSectionModalOnOverlay(event)">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 class="modal-title">Configure Section</h3>
+                <button class="btn-close" onclick="app.closeConfigSectionModal()">
+                    <span class="material-symbols-outlined">close</span>
+                </button>
+            </div>
+            <form id="config-section-form" onsubmit="app.handleConfigSectionSubmit(event)">
+                <input type="hidden" id="config-section-id-field">
+                
+                <div class="modal-body-scroll" style="max-height: 450px;">
+                    <!-- Section Details -->
+                    <div class="form-group mb-4">
+                        <label for="config-section-name">Section Name</label>
+                        <input type="text" id="config-section-name" required placeholder="Section Name">
+                    </div>
+                    <div class="form-group mb-4">
+                        <label for="config-section-description">Description</label>
+                        <input type="text" id="config-section-description" placeholder="Optional description for this section">
+                    </div>
+                    
+                    <div class="flex-row-between mb-3" style="display:flex; justify-content:space-between; align-items:center; gap: 8px;">
+                        <label style="font-weight:600;">Visibility State</label>
+                        <label class="checkbox-tag-label" style="margin-top:0;">
+                            <input type="checkbox" id="config-section-visible">
+                            <span>Visible on Dashboard</span>
+                        </label>
+                    </div>
+                    
+                    <div class="divider mb-4" style="height:1px; background:var(--color-border); margin:16px 0;"></div>
+                    
+                    <!-- Section Widgets Management -->
+                    <div class="flex-row-between mb-2" style="display:flex; justify-content:space-between; align-items:center;">
+                        <h4 style="margin:0; font-size:14px; font-weight:600; text-transform:uppercase; letter-spacing:0.05em; color:var(--color-accent-teal);">Widgets inside Section</h4>
+                        <button type="button" class="btn btn-secondary btn-sm" onclick="app.openAddWidgetToSectionModalFromConfig()">
+                            <span class="material-symbols-outlined" style="font-size:14px; margin-right: 2px;">add</span> Add Widget
+                        </button>
+                    </div>
+                    
+                    <div class="column-list-wrapper" id="config-section-widgets-list" style="margin-bottom: 16px;">
+                        <!-- Rendered dynamically -->
+                    </div>
+                </div>
+                
+                <div class="modal-footer" style="display:flex; justify-content:space-between; align-items:center;">
+                    <div id="config-section-delete-container">
+                        <!-- Red delete button for custom sections will be injected here -->
+                    </div>
+                    <div style="display:flex; gap:8px;">
+                        <button type="button" class="btn btn-secondary" onclick="app.closeConfigSectionModal()">Cancel</button>
+                        <button type="submit" class="btn btn-primary">Save Section</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- SCROLL TO TOP -->
+    <button id="btn-scroll-top" class="btn-scroll-top" onclick="app.scrollToTop()" title="Scroll to Top">
+        <span class="material-symbols-outlined">arrow_upward</span>
+    </button>
+
+    <!-- DRAWER: TRADE DETAILS VIEW -->
+    <div id="trade-details-modal" class="detail-drawer-overlay hidden" onclick="app.closeTradeDetailsOnOverlay(event)">
+        <div class="detail-drawer">
+            <div class="drawer-header">
+                <div class="drawer-header-left">
+                    <span class="badge" id="detail-badge-direction">Long</span>
+                    <div class="drawer-title-area">
+                        <h3 class="drawer-title" id="detail-title">Trade Name</h3>
+                        <span id="detail-date" style="font-size: 12px; opacity: 0.6; margin-top: 2px;">Date</span>
+                    </div>
+                </div>
+                <button class="btn-close" onclick="app.closeTradeDetails()">
+                    <span class="material-symbols-outlined">close</span>
+                </button>
+            </div>
+            <div class="drawer-body">
+                <!-- Meta stats layout grid -->
+                <div>
+                    <h4 class="detail-section-title">Trade Statistics</h4>
+                    <div class="detail-meta-grid">
+                        <div class="detail-meta-item">
+                            <span class="detail-meta-label">P&amp;L</span>
+                            <span class="detail-meta-value font-mono" id="detail-val-pnl">₹0.00</span>
+                        </div>
+                        <div class="detail-meta-item">
+                            <span class="detail-meta-label">ROE</span>
+                            <span class="detail-meta-value font-mono" id="detail-val-roe">0.00%</span>
+                        </div>
+                        <div class="detail-meta-item">
+                            <span class="detail-meta-label">Capital Used</span>
+                            <span class="detail-meta-value font-mono" id="detail-val-capital">₹0.00</span>
+                        </div>
+                        <div class="detail-meta-item">
+                            <span class="detail-meta-label">Leverage</span>
+                            <span class="detail-meta-value font-mono" id="detail-val-leverage">1x</span>
+                        </div>
+                        <div class="detail-meta-item">
+                            <span class="detail-meta-label">Strategy</span>
+                            <span class="detail-meta-value" id="detail-val-strategy">—</span>
+                        </div>
+                        <div class="detail-meta-item">
+                            <span class="detail-meta-label">Setup Rating</span>
+                            <span class="detail-meta-value" id="detail-val-rating">—</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Custom Fields area -->
+                <div id="detail-custom-fields-section">
+                    <h4 class="detail-section-title">Custom Fields</h4>
+                    <div class="detail-meta-grid" id="detail-custom-fields-container" style="border-bottom: none; padding-bottom: 0;">
+                        <!-- Custom fields injected here -->
+                    </div>
+                </div>
+
+                <!-- Behavioral Mistakes area -->
+                <div>
+                    <h4 class="detail-section-title">Behavioral Attribution</h4>
+                    <div class="detail-tags-list" id="detail-mistakes-container">
+                        <!-- Mistakes injected here -->
+                    </div>
+                </div>
+
+                <!-- Notes / Journal Entry -->
+                <div>
+                    <h4 class="detail-section-title">Journal Notes</h4>
+                    <div class="detail-notes-card" id="detail-notes-container">
+                        <!-- Notes text injected here -->
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: MOBILE FILTERS -->
+    <div id="mobile-filters-modal" class="modal-overlay hidden" onclick="app.closeMobileFiltersModalOnOverlay(event)">
+        <div class="modal-content max-w-sm">
+            <div class="modal-header">
+                <h3 class="modal-title">Filter Trades</h3>
+                <button class="btn-close" onclick="app.closeMobileFiltersModal()">
+                    <span class="material-symbols-outlined">close</span>
+                </button>
+            </div>
+            <div class="modal-body" id="mobile-filters-modal-body" style="padding-top: 10px;">
+                <!-- Mobile filters injected here -->
+            </div>
+            <div class="modal-footer" style="display: flex; flex-direction: row; gap: 8px;">
+                <button type="button" class="btn btn-secondary" style="flex: 1; justify-content: center;" onclick="app.resetMobileFilters()">Reset</button>
+                <button type="button" class="btn btn-primary" style="flex: 1; justify-content: center;" onclick="app.applyMobileFilters()">Apply Filters</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: GENERIC CONFIRMATION -->
+    <div id="generic-confirm-modal" class="modal-overlay hidden" onclick="app.closeConfirmModalOnOverlay(event)">
+        <div class="modal-content max-w-sm">
+            <div class="modal-header">
+                <h3 class="modal-title" id="confirm-modal-title">Confirm Action</h3>
+                <button class="btn-close" onclick="app.closeConfirmModal()">
+                    <span class="material-symbols-outlined">close</span>
+                </button>
+            </div>
+            <div class="modal-body">
+                <p id="confirm-modal-message" class="text-sm">Are you sure you want to proceed?</p>
+            </div>
+            <div class="modal-footer" style="display:flex; justify-content:flex-end; gap:8px;">
+                <button type="button" class="btn btn-secondary" onclick="app.closeConfirmModal()">Cancel</button>
+                <button type="button" class="btn btn-danger" id="confirm-modal-action-btn">Confirm</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: ADD/EDIT SETTINGS ITEM (MISTAKE / RATING) -->
+    <div id="settings-item-modal" class="modal-overlay hidden" onclick="app.closeSettingsItemModalOnOverlay(event)">
+        <div class="modal-content max-w-sm">
+            <div class="modal-header">
+                <h3 class="modal-title" id="settings-item-modal-title">Add Item</h3>
+                <button class="btn-close" onclick="app.closeSettingsItemModal()">
+                    <span class="material-symbols-outlined">close</span>
+                </button>
+            </div>
+            <form id="settings-item-form" onsubmit="app.handleSettingsItemSubmit(event)">
+                <input type="hidden" id="settings-item-type">
+                <input type="hidden" id="settings-item-index">
+                <div class="modal-body">
+                    <div class="form-group mb-4">
+                        <label for="settings-item-name" id="settings-item-label">Name</label>
+                        <input type="text" id="settings-item-name" required placeholder="Enter name...">
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" onclick="app.closeSettingsItemModal()">Cancel</button>
+                    <button type="submit" class="btn btn-primary" id="settings-item-save-btn">Save</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL: UNSAVED CHANGES PROTECTION -->
+    <div id="unsaved-changes-modal" class="modal-overlay hidden" style="z-index: 200 !important;">
+        <div class="modal-content max-w-sm border-warning">
+            <div class="modal-header bg-warning-opaque" style="border-bottom: 1px solid var(--color-border); padding: var(--space-lg);">
+                <h3 class="modal-title text-warning flex items-center gap-2" style="display: flex; align-items: center; gap: 8px;">
+                    <span class="material-symbols-outlined">warning</span>
+                    Unsaved Changes
+                </h3>
+            </div>
+            <div class="modal-body" style="padding: var(--space-lg);">
+                <p class="text-sm">Unsaved changes detected. What would you like to do?</p>
+            </div>
+            <div class="modal-footer" style="display:flex; flex-direction:column; gap:8px; padding: var(--space-lg); border-top: 1px solid var(--color-border);">
+                <button type="button" class="btn btn-primary w-full" id="unsaved-save-btn">Save Changes</button>
+                <button type="button" class="btn btn-danger w-full" id="unsaved-discard-btn">Discard Changes</button>
+                <button type="button" class="btn btn-secondary w-full" id="unsaved-continue-btn">Continue Editing</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Three.js and Vanta Fog CDN dependencies -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r124/three.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/vanta/0.5.24/vanta.fog.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="app.js?v=3"></script>
+</body>
+</html>
