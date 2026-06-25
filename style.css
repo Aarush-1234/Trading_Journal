@@ -451,7 +451,29 @@ h1, h2, h3, h4, h5, h6 {
 }
 @media (max-width: 600px) {
     .metrics-grid {
-        grid-template-columns: 1fr !important;
+        grid-template-columns: repeat(2, 1fr) !important;
+        gap: var(--space-sm) !important;
+    }
+    .metric-card {
+        padding: 12px !important;
+        min-height: 100px !important;
+    }
+    .metric-value {
+        font-size: 20px !important;
+    }
+    .metric-label {
+        font-size: 10px !important;
+    }
+    .metric-sub {
+        font-size: 11px !important;
+        margin-top: 4px !important;
+        white-space: normal !important;
+    }
+    .metric-header {
+        margin-bottom: var(--space-sm) !important;
+    }
+    .metric-progress-container {
+        margin-top: var(--space-sm) !important;
     }
 }
 
@@ -4325,6 +4347,155 @@ input[type="text"]:focus, input[type="number"]:focus, select:focus, textarea:foc
     padding-right: 44px !important;
 }
 
+/* Mobile only result selector styling */
+.mobile-only-result-selector {
+    display: none !important;
+}
 
+@media (max-width: 768px) {
+    .mobile-only-result-selector {
+        display: flex !important;
+    }
+}
 
+/* Delete button on mobile only - small red trash icon */
+#modal-delete-trade-btn {
+    display: inline-flex !important;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    min-width: unset;
+    border-radius: var(--radius-md);
+    background: rgba(239, 68, 68, 0.1);
+    border: 1px solid var(--color-loss);
+    color: var(--color-loss);
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+#modal-delete-trade-btn:hover {
+    background: var(--color-loss);
+    color: white;
+}
 
+#trade-modal .modal-footer #modal-cancel-trade-btn {
+    margin-left: auto;
+}
+
+@media (max-width: 768px) {
+    #trade-modal .modal-footer #modal-cancel-trade-btn {
+        margin-left: 0 !important;
+    }
+    #trade-modal .modal-footer button[type="submit"] {
+        margin-left: auto !important;
+    }
+}
+
+@media (min-width: 769px) {
+    #modal-delete-trade-btn {
+        display: none !important;
+    }
+}
+
+/* Custom Autocomplete Dropdown Styles */
+.custom-dropdown-container {
+    position: relative;
+}
+
+.custom-dropdown-input-wrapper {
+    position: relative;
+    display: flex;
+    align-items: center;
+    width: 100%;
+}
+
+.custom-dropdown-input-wrapper input {
+    width: 100%;
+    padding-right: 40px !important;
+}
+
+.custom-dropdown-arrow {
+    position: absolute;
+    right: 4px;
+    top: 50%;
+    transform: translateY(-50%);
+    background: none;
+    border: none;
+    color: var(--color-secondary-text);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    border-radius: var(--radius-sm);
+    transition: all 0.2s ease;
+}
+
+.custom-dropdown-arrow:hover {
+    background: rgba(255, 255, 255, 0.05);
+    color: var(--color-primary-text);
+}
+
+.custom-dropdown-list {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    margin-top: 4px;
+    background: var(--color-card-bg, rgba(30, 30, 30, 0.95));
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    max-height: 200px;
+    overflow-y: auto;
+    z-index: 1000;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5);
+    backdrop-filter: blur(10px);
+}
+
+.custom-dropdown-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 12px;
+    cursor: pointer;
+    font-size: 13px;
+    color: var(--color-secondary-text);
+    transition: all 0.15s ease;
+}
+
+.custom-dropdown-item:hover {
+    background: rgba(255, 255, 255, 0.05);
+    color: var(--color-primary-text);
+}
+
+.custom-dropdown-item-text {
+    flex: 1;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.custom-dropdown-delete {
+    background: none;
+    border: none;
+    color: var(--color-secondary-text);
+    opacity: 0.5;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    border-radius: var(--radius-sm);
+    transition: all 0.15s ease;
+    margin-left: 8px;
+    padding: 0;
+}
+
+.custom-dropdown-delete:hover {
+    background: rgba(239, 68, 68, 0.1);
+    color: var(--color-loss);
+    opacity: 1;
+}

@@ -9,6 +9,24 @@
     // Active overlay stack for history routing
     const openOverlays = [];
 
+    // URL path to SPA pageId mappings
+    const pathToPageMap = {
+        '/': 'dashboard',
+        '/trading-journal': 'journal',
+        '/analytics': 'analytics',
+        '/goals': 'goals',
+        '/psychology': 'psychology',
+        '/settings': 'settings'
+    };
+    const pageToPathMap = {
+        'dashboard': '/',
+        'journal': '/trading-journal',
+        'analytics': '/analytics',
+        'goals': '/goals',
+        'psychology': '/psychology',
+        'settings': '/settings'
+    };
+
     // Supabase Configuration
     const SUPABASE_URL = "https://ngtdiuviwjlmepfdjotz.supabase.co";
     const SUPABASE_ANON_KEY = "sb_publishable_BvpsBQRal4ntUL3mq8VHrw_L8JOQ0eX";
@@ -166,6 +184,9 @@
             dateStart: "",
             dateEnd: ""
         },
+        returnPctRange: "ALL",
+        returnPctCustomStart: "",
+        returnPctCustomEnd: "",
         mistakes: [],
         setupRatings: [],
         appSettings: {},
@@ -261,7 +282,9 @@
         graphPref: {
             defaultRange: "ALL",
             smoothCurve: true
-        }
+        },
+        savedStrategies: ['Breakout', 'Scalping', 'Trend Following', 'Range Trading'],
+        savedSources: ['Self-Analysis', 'Twitter/X', 'Telegram Signal', 'Discord Community', 'Algorithm']
     };
 
     // Default column definition schema
@@ -906,11 +929,13 @@
             this.applyTheme(state.appSettings.theme || 'dark-aurora');
             this.initHeroAndCornerUI();
             this.initTableResizer();
+            this.initCustomDropdowns();
             this.renderAll();
             
-            const savedPage = state.currentPage || 'dashboard';
-            this.switchPage(savedPage, false);
-            history.replaceState({ pageId: savedPage }, '');
+            const currentPathName = window.location.pathname;
+            const cleanPathName = currentPathName.length > 1 && currentPathName.endsWith('/') ? currentPathName.slice(0, -1) : currentPathName;
+            const initialPage = pathToPageMap[cleanPathName] || 'dashboard';
+            this.switchPage(initialPage, false);
             
             // Initialize sidebar collapse state
             const sidebarCollapsed = state.sidebarCollapsed === true;
@@ -1187,8 +1212,11 @@
             this.saveState();
             this.syncGlobalSettings();
 
+            const path = pageToPathMap[pageId] || '/';
             if (pushHistory) {
-                history.pushState({ pageId: pageId }, '');
+                history.pushState({ pageId: pageId }, '', path);
+            } else {
+                history.replaceState({ pageId: pageId }, '', path);
             }
 
             // Close mobile sidebar if open
@@ -1458,7 +1486,9 @@
                     : (settingsData.header_animation ? 'enabled' : 'disabled'),
                 dashboardEditingMode: prefs.dashboardEditingMode || DEFAULT_SETTINGS.dashboardEditingMode,
                 enabledDefaultFields: prefs.enabledDefaultFields || DEFAULT_SETTINGS.enabledDefaultFields,
-                graphPref: prefs.graphPref || DEFAULT_SETTINGS.graphPref
+                graphPref: prefs.graphPref || DEFAULT_SETTINGS.graphPref,
+                savedStrategies: prefs.savedStrategies || [...DEFAULT_SETTINGS.savedStrategies],
+                savedSources: prefs.savedSources || [...DEFAULT_SETTINGS.savedSources]
             };
 
             // Set app page states
@@ -1738,6 +1768,12 @@
                 const settingsData = localStorage.getItem('edge_settings');
                 if (settingsData) {
                     state.appSettings = JSON.parse(settingsData);
+                    if (!state.appSettings.savedStrategies) {
+                        state.appSettings.savedStrategies = [...DEFAULT_SETTINGS.savedStrategies];
+                    }
+                    if (!state.appSettings.savedSources) {
+                        state.appSettings.savedSources = [...DEFAULT_SETTINGS.savedSources];
+                    }
                 } else {
                     state.appSettings = JSON.parse(JSON.stringify(DEFAULT_SETTINGS));
                 }
@@ -1915,7 +1951,9 @@
                                 challenge: state.goals.challenge,
                                 list: state.goals.list
                             },
-                            psychCards: state.psychCards
+                            psychCards: state.psychCards,
+                            savedStrategies: state.appSettings.savedStrategies,
+                            savedSources: state.appSettings.savedSources
                         }
                     };
                     if (state.appSettingsDbId) {
@@ -2233,6 +2271,7 @@
             this.renderDashboardMetrics();
             this.renderCharts();
             this.renderStrategyAndMistakes();
+            this.renderSourceWidgets();
             this.renderJournalTable();
             this.renderJournalMobileCards();
             this.renderRecentTrades();
@@ -2537,6 +2576,8 @@
                 el.className = `metric-sub font-mono ${netReturnPct >= 0 ? 'text-profit' : 'text-loss'}`;
             });
 
+            // Return % metric card calculation is now handled dynamically in drawReturnPctCurve()
+
             // 2. Win Rate
             const winRateEls = document.querySelectorAll('[id^="metric-win-rate"]');
             winRateEls.forEach(el => {
@@ -2635,6 +2676,9 @@
 
             // Draw Win Rate Trend (SVG Chart)
             this.drawWinRateTrend();
+
+            // Draw Return Percentage Curve
+            this.drawReturnPctCurve();
         },
 
         drawEquityCurve: function() {
@@ -3178,6 +3222,392 @@
             if (settingsSelect) settingsSelect.value = range;
         },
 
+        setReturnPctRange: function(range) {
+            state.returnPctRange = range;
+            const customInputs = document.getElementById('return-pct-custom-inputs');
+            if (customInputs) {
+                if (range === 'CUSTOM') {
+                    customInputs.style.display = "flex";
+                } else {
+                    customInputs.style.display = "none";
+                }
+            }
+            this.drawReturnPctCurve();
+        },
+
+        handleReturnPctCustomDateChange: function() {
+            state.returnPctCustomStart = document.getElementById('return-pct-start-date')?.value || "";
+            state.returnPctCustomEnd = document.getElementById('return-pct-end-date')?.value || "";
+            this.drawReturnPctCurve();
+        },
+
+        drawReturnPctCurve: function() {
+            const containers = document.querySelectorAll('[id$="return-pct-curve-wrapper"]');
+            if (containers.length === 0) return;
+
+            containers.forEach(container => {
+                container.innerHTML = "";
+
+                if (state.trades.length === 0) {
+                    container.innerHTML = `
+                        <div class="empty-state-overlay">
+                            <span class="material-symbols-outlined">monitoring</span>
+                            <div class="empty-title">No trade data available yet.</div>
+                            <div class="empty-desc">Record trades in your journal to generate the return percentage curve.</div>
+                        </div>
+                    `;
+                    const metricEls = document.querySelectorAll('[id^="metric-return-pct"]');
+                    metricEls.forEach(el => {
+                        el.textContent = "0.00%";
+                        el.className = "metric-value font-mono font-bold text-profit";
+                    });
+                    return;
+                }
+
+                const activeRange = state.returnPctRange || "ALL";
+                const rangeButtons = document.querySelectorAll('.btn-range-return');
+                rangeButtons.forEach(btn => {
+                    if (btn.getAttribute('data-range') === activeRange) {
+                        btn.classList.add('active');
+                    } else {
+                        btn.classList.remove('active');
+                    }
+                });
+
+                const customInputs = document.getElementById('return-pct-custom-inputs');
+                if (customInputs) {
+                    if (activeRange === 'CUSTOM') {
+                        customInputs.style.display = "flex";
+                        
+                        const startInput = document.getElementById('return-pct-start-date');
+                        const endInput = document.getElementById('return-pct-end-date');
+                        const sortedTrades = [...state.trades].sort((a, b) => new Date(a.date) - new Date(b.date));
+                        if (startInput && !startInput.value && sortedTrades.length > 0) {
+                            startInput.value = sortedTrades[0].date;
+                            state.returnPctCustomStart = sortedTrades[0].date;
+                        }
+                        if (endInput && !endInput.value) {
+                            const todayStr = new Date().toISOString().split('T')[0];
+                            endInput.value = todayStr;
+                            state.returnPctCustomEnd = todayStr;
+                        }
+                    } else {
+                        customInputs.style.display = "none";
+                    }
+                }
+
+                let sorted = [...state.trades].sort((a, b) => new Date(a.date) - new Date(b.date));
+
+                if (sorted.length > 0) {
+                    if (activeRange === 'CUSTOM') {
+                        const startVal = state.returnPctCustomStart || "";
+                        const endVal = state.returnPctCustomEnd || "";
+                        if (startVal) {
+                            sorted = sorted.filter(t => t.date >= startVal);
+                        }
+                        if (endVal) {
+                            sorted = sorted.filter(t => t.date <= endVal);
+                        }
+                    } else {
+                        const maxDate = new Date(sorted[sorted.length - 1].date);
+                        let filterDate = null;
+                        
+                        if (activeRange === '1D') {
+                            const maxDateString = sorted[sorted.length - 1].date;
+                            sorted = sorted.filter(t => t.date === maxDateString);
+                        } else if (activeRange === '1W') {
+                            filterDate = new Date(maxDate);
+                            filterDate.setDate(maxDate.getDate() - 7);
+                        } else if (activeRange === '1M') {
+                            filterDate = new Date(maxDate);
+                            filterDate.setMonth(maxDate.getMonth() - 1);
+                        } else if (activeRange === '3M') {
+                            filterDate = new Date(maxDate);
+                            filterDate.setMonth(maxDate.getMonth() - 3);
+                        } else if (activeRange === '6M') {
+                            filterDate = new Date(maxDate);
+                            filterDate.setMonth(maxDate.getMonth() - 6);
+                        } else if (activeRange === '1Y') {
+                            filterDate = new Date(maxDate);
+                            filterDate.setFullYear(maxDate.getFullYear() - 1);
+                        } else if (activeRange === 'YTD') {
+                            filterDate = new Date(maxDate.getFullYear(), 0, 1);
+                        }
+
+                        if (filterDate && activeRange !== '1D') {
+                            sorted = sorted.filter(t => new Date(t.date) >= filterDate);
+                        }
+                    }
+                }
+
+                if (sorted.length === 0) {
+                    container.innerHTML = `
+                        <div class="empty-state-overlay">
+                            <span class="material-symbols-outlined">filter_list</span>
+                            <div class="empty-title">No trades found in this range.</div>
+                            <div class="empty-desc">Try adjusting your time range selector filter.</div>
+                        </div>
+                    `;
+                    const metricEls = document.querySelectorAll('[id^="metric-return-pct"]');
+                    metricEls.forEach(el => {
+                        el.textContent = "0.00%";
+                        el.className = "metric-value font-mono font-bold text-profit";
+                    });
+                    return;
+                }
+
+                let cumulativePL = 0;
+                let cumulativeCapital = 0;
+                let cumulativeRoe = 0;
+                let count = 0;
+                let winsCount = 0;
+                const allPoints = [{ val: 0, date: "Start", symbol: "Start", pl: 0, winRate: 0, wins: 0, count: 0 }];
+                
+                sorted.forEach(t => {
+                    const plVal = parseFloat(t.pl || 0);
+                    const capVal = parseFloat(t.capital || 0);
+                    const roeVal = parseFloat(t.roe || 0);
+
+                    cumulativePL += plVal;
+                    cumulativeCapital += capVal;
+                    cumulativeRoe += roeVal;
+                    count++;
+                    if (plVal > 0) {
+                        winsCount++;
+                    }
+
+                    let returnPctStep = 0;
+                    if (cumulativeCapital > 0) {
+                        returnPctStep = (cumulativePL / cumulativeCapital) * 100;
+                    } else {
+                        returnPctStep = count > 0 ? (cumulativeRoe / count) : 0;
+                    }
+
+                    allPoints.push({
+                        val: returnPctStep,
+                        date: new Date(t.date).toLocaleDateString(),
+                        symbol: t.trade,
+                        pl: plVal,
+                        wins: winsCount,
+                        count: count,
+                        winRate: count > 0 ? (winsCount / count) * 100 : 0
+                    });
+                });
+
+                const finalReturnPct = allPoints[allPoints.length - 1].val;
+                const finalReturnPctText = `${finalReturnPct >= 0 ? '+' : ''}${finalReturnPct.toFixed(2)}%`;
+                const metricEls = document.querySelectorAll('[id^="metric-return-pct"]');
+                metricEls.forEach(el => {
+                    el.textContent = finalReturnPctText;
+                    el.className = `metric-value font-mono font-bold ${finalReturnPct >= 0 ? 'text-profit' : 'text-loss'}`;
+                });
+
+                const width = container.clientWidth || 800;
+                const height = 200;
+                const paddingLeft = 55;
+                const paddingRight = 20;
+                const paddingTop = 20;
+                const paddingBottom = 35;
+
+                const plotWidth = width - paddingLeft - paddingRight;
+                const plotHeight = height - paddingTop - paddingBottom;
+
+                const getX = (idx) => paddingLeft + (allPoints.length > 1 ? (idx / (allPoints.length - 1)) : 0) * plotWidth;
+
+                const vals = allPoints.map(p => p.val);
+                let maxVal = Math.max(...vals, 0);
+                let minVal = Math.min(...vals, 0);
+                const valRange = maxVal - minVal;
+                const buffer = valRange * 0.1 || 5;
+                maxVal += buffer;
+                minVal -= buffer;
+
+                const getY = (val) => paddingTop + plotHeight - ((val - minVal) / (maxVal - minVal)) * plotHeight;
+
+                const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+                svg.setAttribute("width", "100%");
+                svg.setAttribute("height", height);
+                svg.style.overflow = "visible";
+                svg.style.userSelect = "none";
+
+                const defs = document.createElementNS("http://www.w3.org/2000/svg", "defs");
+                const grad = document.createElementNS("http://www.w3.org/2000/svg", "linearGradient");
+                grad.setAttribute("id", `return-pct-area-grad-${container.id}`);
+                grad.setAttribute("x1", "0%");
+                grad.setAttribute("y1", "0%");
+                grad.setAttribute("x2", "0%");
+                grad.setAttribute("y2", "100%");
+
+                const stop1 = document.createElementNS("http://www.w3.org/2000/svg", "stop");
+                stop1.setAttribute("offset", "0%");
+                stop1.setAttribute("stop-color", "var(--color-accent-purple)");
+                stop1.setAttribute("stop-opacity", "0.2");
+
+                const stop2 = document.createElementNS("http://www.w3.org/2000/svg", "stop");
+                stop2.setAttribute("offset", "100%");
+                stop2.setAttribute("stop-color", "var(--color-accent-purple)");
+                stop2.setAttribute("stop-opacity", "0.0");
+
+                grad.appendChild(stop1);
+                grad.appendChild(stop2);
+                defs.appendChild(grad);
+                svg.appendChild(defs);
+
+                const gridLines = 4;
+                for (let i = 0; i <= gridLines; i++) {
+                    const ratio = i / gridLines;
+                    const val = maxVal - ratio * (maxVal - minVal);
+                    const y = getY(val);
+
+                    const line = document.createElementNS("http://www.w3.org/2000/svg", "line");
+                    line.setAttribute("x1", paddingLeft);
+                    line.setAttribute("y1", y);
+                    line.setAttribute("x2", width - paddingRight);
+                    line.setAttribute("y2", y);
+                    line.setAttribute("stroke", "var(--color-border)");
+                    line.setAttribute("stroke-width", "1");
+                    if (Math.abs(val) < (maxVal - minVal) * 0.01) {
+                        line.setAttribute("stroke", "#4b5563");
+                        line.setAttribute("stroke-dasharray", "none");
+                    } else {
+                        line.setAttribute("stroke-dasharray", "4,4");
+                    }
+                    svg.appendChild(line);
+
+                    const label = document.createElementNS("http://www.w3.org/2000/svg", "text");
+                    label.setAttribute("x", paddingLeft - 8);
+                    label.setAttribute("y", y + 4);
+                    label.setAttribute("fill", "var(--color-secondary-text)");
+                    label.setAttribute("font-size", "9");
+                    label.setAttribute("font-family", "var(--font-mono)");
+                    label.setAttribute("text-anchor", "end");
+                    label.textContent = `${val >= 0 ? '+' : ''}${val.toFixed(1)}%`;
+                    svg.appendChild(label);
+                }
+
+                const useSmooth = state.appSettings.graphPref?.smoothCurve !== false && allPoints.length > 2;
+                let linePath = "";
+                let areaPath = "";
+
+                if (useSmooth) {
+                    linePath = `M ${getX(0)} ${getY(allPoints[0].val)}`;
+                    areaPath = `M ${getX(0)} ${getY(allPoints[0].val)}`;
+                    for (let i = 0; i < allPoints.length - 1; i++) {
+                        const x0 = getX(i);
+                        const y0 = getY(allPoints[i].val);
+                        const x1 = getX(i + 1);
+                        const y1 = getY(allPoints[i + 1].val);
+                        
+                        const cpX1 = x0 + (x1 - x0) / 2;
+                        const cpY1 = y0;
+                        const cpX2 = x0 + (x1 - x0) / 2;
+                        const cpY2 = y1;
+                        
+                        linePath += ` C ${cpX1} ${cpY1}, ${cpX2} ${cpY2}, ${x1} ${y1}`;
+                        areaPath += ` C ${cpX1} ${cpY1}, ${cpX2} ${cpY2}, ${x1} ${y1}`;
+                    }
+                } else {
+                    linePath = `M ${getX(0)} ${getY(allPoints[0].val)}`;
+                    areaPath = `M ${getX(0)} ${getY(allPoints[0].val)}`;
+                    for (let i = 1; i < allPoints.length; i++) {
+                        linePath += ` L ${getX(i)} ${getY(allPoints[i].val)}`;
+                        areaPath += ` L ${getX(i)} ${getY(allPoints[i].val)}`;
+                    }
+                }
+
+                const bottomY = getY(0) > height - paddingBottom ? height - paddingBottom : getY(0);
+                areaPath += ` L ${getX(allPoints.length - 1)} ${bottomY} L ${getX(0)} ${bottomY} Z`;
+
+                const area = document.createElementNS("http://www.w3.org/2000/svg", "path");
+                area.setAttribute("d", areaPath);
+                area.setAttribute("fill", `url(#return-pct-area-grad-${container.id})`);
+                svg.appendChild(area);
+
+                const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+                path.setAttribute("d", linePath);
+                path.setAttribute("fill", "none");
+                path.setAttribute("stroke", "var(--color-accent-purple)");
+                path.setAttribute("stroke-width", "2.5");
+                path.setAttribute("stroke-linecap", "round");
+                path.setAttribute("stroke-linejoin", "round");
+                svg.appendChild(path);
+
+                const dotGroup = document.createElementNS("http://www.w3.org/2000/svg", "g");
+                const hitboxes = document.createElementNS("http://www.w3.org/2000/svg", "g");
+
+                const guide = document.createElementNS("http://www.w3.org/2000/svg", "line");
+                guide.setAttribute("x1", 0);
+                guide.setAttribute("y1", paddingTop);
+                guide.setAttribute("x2", 0);
+                guide.setAttribute("y2", height - paddingBottom);
+                guide.setAttribute("stroke", "var(--color-accent-teal)");
+                guide.setAttribute("stroke-width", "1");
+                guide.setAttribute("stroke-dasharray", "2,2");
+                guide.style.display = "none";
+                svg.appendChild(guide);
+
+                const tooltip = document.createElement('div');
+                tooltip.className = 'chart-tooltip';
+                container.appendChild(tooltip);
+
+                allPoints.forEach((p, idx) => {
+                    if (idx === 0 && allPoints.length > 1) return;
+                    const cx = getX(idx);
+                    const cy = getY(p.val);
+
+                    const circle = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+                    circle.setAttribute("cx", cx);
+                    circle.setAttribute("cy", cy);
+                    circle.setAttribute("r", "4");
+                    circle.setAttribute("fill", "var(--color-card)");
+                    circle.setAttribute("stroke", "var(--color-accent-teal)");
+                    circle.setAttribute("stroke-width", "2");
+                    circle.style.display = "none";
+                    dotGroup.appendChild(circle);
+
+                    const hitboxWidth = plotWidth / (allPoints.length - 1 || 1);
+                    const hitbox = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+                    hitbox.setAttribute("x", cx - hitboxWidth / 2);
+                    hitbox.setAttribute("y", paddingTop);
+                    hitbox.setAttribute("width", hitboxWidth);
+                    hitbox.setAttribute("height", plotHeight);
+                    hitbox.setAttribute("fill", "transparent");
+                    hitbox.style.cursor = "pointer";
+
+                    hitbox.addEventListener("mouseenter", () => {
+                        circle.style.display = "block";
+                        guide.setAttribute("x1", cx);
+                        guide.setAttribute("x2", cx);
+                        guide.style.display = "block";
+
+                        tooltip.innerHTML = `
+                            <div>Date: <span class="val font-mono">${p.date}</span></div>
+                            <div>Trade: <span class="val font-mono">${p.symbol}</span></div>
+                            <div>P&amp;L: <span class="${p.pl >= 0 ? 'text-profit' : 'text-loss'} val font-mono">${p.pl >= 0 ? '+' : ''}${app.formatCurrency(p.pl)}</span></div>
+                            <div style="border-top: 1px solid var(--color-border); margin-top: 4px; padding-top: 4px;">
+                                Return %: <span class="${p.val >= 0 ? 'text-profit' : 'text-loss'} val font-mono font-bold">${p.val >= 0 ? '+' : ''}${p.val.toFixed(2)}%</span>
+                            </div>
+                        `;
+                        tooltip.style.display = "block";
+                        tooltip.style.left = `${cx}px`;
+                        tooltip.style.top = `${cy}px`;
+                    });
+
+                    hitbox.addEventListener("mouseleave", () => {
+                        circle.style.display = "none";
+                        guide.style.display = "none";
+                        tooltip.style.display = "none";
+                    });
+
+                    hitboxes.appendChild(hitbox);
+                });
+
+                svg.appendChild(dotGroup);
+                svg.appendChild(hitboxes);
+                container.appendChild(svg);
+            });
+        },
+
         drawTargetCircle: function() {
             const circle = document.getElementById('target-progress-circle');
             const pctText = document.getElementById('target-progress-percent');
@@ -3683,6 +4113,284 @@
 
             // 3. Render Streaks & Additional Metrics
             this.calculateAdditionalMetrics(strategies, mistakes);
+        },
+
+        getTradesInActiveRange: function() {
+            let sorted = [...state.trades].sort((a, b) => new Date(a.date) - new Date(b.date));
+            if (sorted.length === 0) return [];
+            
+            const activeRange = state.appSettings.graphPref?.defaultRange || "ALL";
+            const maxDate = new Date(sorted[sorted.length - 1].date);
+            let filterDate = null;
+            
+            if (activeRange === '1D') {
+                const maxDateString = sorted[sorted.length - 1].date;
+                return sorted.filter(t => t.date === maxDateString);
+            } else if (activeRange === '1W') {
+                filterDate = new Date(maxDate);
+                filterDate.setDate(maxDate.getDate() - 7);
+            } else if (activeRange === '1M') {
+                filterDate = new Date(maxDate);
+                filterDate.setMonth(maxDate.getMonth() - 1);
+            } else if (activeRange === '3M') {
+                filterDate = new Date(maxDate);
+                filterDate.setMonth(maxDate.getMonth() - 3);
+            } else if (activeRange === '6M') {
+                filterDate = new Date(maxDate);
+                filterDate.setMonth(maxDate.getMonth() - 6);
+            } else if (activeRange === '1Y') {
+                filterDate = new Date(maxDate);
+                filterDate.setFullYear(maxDate.getFullYear() - 1);
+            } else if (activeRange === 'YTD') {
+                filterDate = new Date(maxDate.getFullYear(), 0, 1);
+            }
+
+            if (filterDate && activeRange !== '1D') {
+                return sorted.filter(t => new Date(t.date) >= filterDate);
+            }
+            return sorted;
+        },
+
+        renderSourceWidgets: function() {
+            // Group by Source
+            const sources = {};
+            const totalTrades = state.trades.length;
+
+            state.trades.forEach(t => {
+                const src = t.source ? t.source.trim() : "Unspecified";
+                if (!sources[src]) {
+                    sources[src] = { pnl: 0, count: 0, wins: 0 };
+                }
+                const pl = parseFloat(t.pl || 0);
+                sources[src].pnl += pl;
+                sources[src].count += 1;
+                if (pl > 0) sources[src].wins += 1;
+            });
+
+            const sourceKeys = Object.keys(sources);
+
+            const renderEmpty = (container, message, desc, icon) => {
+                container.innerHTML = `
+                    <div class="empty-state-overlay">
+                        <span class="material-symbols-outlined">${icon}</span>
+                        <div class="empty-title">${message}</div>
+                        <div class="empty-desc">${desc}</div>
+                    </div>
+                `;
+            };
+
+            // 1. Source Performance
+            const perfContainers = document.querySelectorAll('[id*="source-perf-container"]');
+            perfContainers.forEach(container => {
+                container.innerHTML = "";
+                if (sourceKeys.length === 0) {
+                    renderEmpty(container, "No source data recorded yet.", "Attribute trades to sources in the record trade form.", "pie_chart");
+                } else {
+                    const maxAbsPnL = Math.max(...sourceKeys.map(k => Math.abs(sources[k].pnl)), 100);
+                    const sorted = [...sourceKeys].sort((a,b) => sources[b].pnl - sources[a].pnl);
+                    sorted.forEach(k => {
+                        const s = sources[k];
+                        const winRate = s.count ? Math.round((s.wins / s.count) * 100) : 0;
+                        const pctOfMax = Math.min(100, Math.max(8, (Math.abs(s.pnl) / maxAbsPnL) * 100));
+                        const row = document.createElement('div');
+                        row.className = 'strategy-row';
+                        row.innerHTML = `
+                            <div class="strategy-meta">
+                                <span class="strategy-name">${k}</span>
+                                <div class="strategy-metrics font-mono">
+                                    <span>${s.count} trades</span>
+                                    <span>${winRate}% win rate</span>
+                                    <span class="${s.pnl >= 0 ? 'text-profit' : 'text-loss'} font-semibold">${s.pnl >= 0 ? '+' : ''}${this.formatCurrency(s.pnl)}</span>
+                                </div>
+                            </div>
+                            <div class="strategy-track-bg">
+                                <div class="strategy-track-fg ${s.pnl >= 0 ? 'bg-profit' : 'bg-loss'}" style="width: ${pctOfMax}%"></div>
+                            </div>
+                        `;
+                        container.appendChild(row);
+                    });
+                }
+            });
+
+            // 2. Source Win Rate
+            const winRateContainers = document.querySelectorAll('[id*="source-winrate-container"]');
+            winRateContainers.forEach(container => {
+                container.innerHTML = "";
+                if (sourceKeys.length === 0) {
+                    renderEmpty(container, "No source data recorded yet.", "Attribute trades to sources in the record trade form.", "target");
+                } else {
+                    const sorted = [...sourceKeys].sort((a,b) => {
+                        const wrA = sources[a].count ? (sources[a].wins / sources[a].count) : 0;
+                        const wrB = sources[b].count ? (sources[b].wins / sources[b].count) : 0;
+                        return wrB - wrA;
+                    });
+                    sorted.forEach(k => {
+                        const s = sources[k];
+                        const winRate = s.count ? Math.round((s.wins / s.count) * 100) : 0;
+                        const row = document.createElement('div');
+                        row.className = 'strategy-row';
+                        row.innerHTML = `
+                            <div class="strategy-meta">
+                                <span class="strategy-name">${k}</span>
+                                <div class="strategy-metrics font-mono">
+                                    <span>${s.wins}/${s.count} wins</span>
+                                    <span class="font-semibold text-profit">${winRate}% win rate</span>
+                                </div>
+                            </div>
+                            <div class="strategy-track-bg">
+                                <div class="strategy-track-fg bg-profit" style="width: ${winRate}%"></div>
+                            </div>
+                        `;
+                        container.appendChild(row);
+                    });
+                }
+            });
+
+            // 3. Source Trade Count
+            const countContainers = document.querySelectorAll('[id*="source-count-container"]');
+            countContainers.forEach(container => {
+                container.innerHTML = "";
+                if (sourceKeys.length === 0) {
+                    renderEmpty(container, "No source data recorded yet.", "Attribute trades to sources in the record trade form.", "reorder");
+                } else {
+                    const sorted = [...sourceKeys].sort((a,b) => sources[b].count - sources[a].count);
+                    sorted.forEach(k => {
+                        const s = sources[k];
+                        const pctOfTotal = totalTrades ? Math.round((s.count / totalTrades) * 100) : 0;
+                        const row = document.createElement('div');
+                        row.className = 'strategy-row';
+                        row.innerHTML = `
+                            <div class="strategy-meta">
+                                <span class="strategy-name">${k}</span>
+                                <div class="strategy-metrics font-mono">
+                                    <span class="font-semibold">${s.count} trades</span>
+                                    <span>${pctOfTotal}% of total</span>
+                                </div>
+                            </div>
+                            <div class="strategy-track-bg">
+                                <div class="strategy-track-fg bg-neutral" style="width: ${pctOfTotal}%; background-color: var(--color-accent-blue);"></div>
+                            </div>
+                        `;
+                        container.appendChild(row);
+                    });
+                }
+            });
+
+            // 4. Source Net P&L
+            const pnlContainers = document.querySelectorAll('[id*="source-pnl-container"]');
+            pnlContainers.forEach(container => {
+                container.innerHTML = "";
+                if (sourceKeys.length === 0) {
+                    renderEmpty(container, "No source data recorded yet.", "Attribute trades to sources in the record trade form.", "payments");
+                } else {
+                    const sorted = [...sourceKeys].sort((a,b) => sources[b].pnl - sources[a].pnl);
+                    sorted.forEach(k => {
+                        const s = sources[k];
+                        const row = document.createElement('div');
+                        row.className = 'mistake-row';
+                        row.innerHTML = `
+                            <div class="mistake-left">
+                                <span class="mistake-name">${k}</span>
+                                <span class="mistake-freq font-mono">${s.count} trades</span>
+                            </div>
+                            <span class="mistake-impact ${s.pnl >= 0 ? 'text-profit' : 'text-loss'} font-semibold">${s.pnl >= 0 ? '+' : ''}${this.formatCurrency(s.pnl)}</span>
+                        `;
+                        container.appendChild(row);
+                    });
+                }
+            });
+        },
+
+        initCustomDropdowns: function() {
+            this.initCustomDropdown('field-strategy', 'btn-strategy-dropdown', 'strategy-dropdown-list', 'savedStrategies');
+            this.initCustomDropdown('field-source', 'btn-source-dropdown', 'source-dropdown-list', 'savedSources');
+        },
+
+        initCustomDropdown: function(inputId, arrowId, listId, suggestionsKey) {
+            const input = document.getElementById(inputId);
+            const arrow = document.getElementById(arrowId);
+            const listContainer = document.getElementById(listId);
+
+            if (!input || !arrow || !listContainer) return;
+
+            const renderList = () => {
+                const query = input.value.trim().toLowerCase();
+                const items = state.appSettings[suggestionsKey] || [];
+                const filtered = items.filter(item => item.toLowerCase().includes(query));
+
+                listContainer.innerHTML = '';
+                if (filtered.length === 0) {
+                    listContainer.classList.add('hidden');
+                    return;
+                }
+
+                filtered.forEach(item => {
+                    const div = document.createElement('div');
+                    div.className = 'custom-dropdown-item';
+                    
+                    const textSpan = document.createElement('span');
+                    textSpan.className = 'custom-dropdown-item-text';
+                    textSpan.textContent = item;
+                    div.appendChild(textSpan);
+
+                    const deleteBtn = document.createElement('button');
+                    deleteBtn.type = 'button';
+                    deleteBtn.className = 'custom-dropdown-delete';
+                    deleteBtn.innerHTML = '<span class="material-symbols-outlined" style="font-size: 14px;">close</span>';
+                    deleteBtn.ariaLabel = `Delete suggestion ${item}`;
+                    
+                    deleteBtn.addEventListener('mousedown', (e) => {
+                        e.stopPropagation();
+                        e.preventDefault();
+                        state.appSettings[suggestionsKey] = (state.appSettings[suggestionsKey] || []).filter(x => x !== item);
+                        this.saveState();
+                        renderList();
+                    });
+
+                    deleteBtn.addEventListener('click', (e) => {
+                        e.stopPropagation();
+                        e.preventDefault();
+                    });
+
+                    div.appendChild(deleteBtn);
+
+                    div.addEventListener('mousedown', (e) => {
+                        input.value = item;
+                        listContainer.classList.add('hidden');
+                        
+                        const event = new Event('input', { bubbles: true });
+                        input.dispatchEvent(event);
+                    });
+
+                    listContainer.appendChild(div);
+                });
+
+                listContainer.classList.remove('hidden');
+            };
+
+            arrow.addEventListener('click', (e) => {
+                e.stopPropagation();
+                if (listContainer.classList.contains('hidden')) {
+                    renderList();
+                    input.focus();
+                } else {
+                    listContainer.classList.add('hidden');
+                }
+            });
+
+            input.addEventListener('focus', () => {
+                renderList();
+            });
+
+            input.addEventListener('input', () => {
+                renderList();
+            });
+
+            document.addEventListener('click', (e) => {
+                if (!input.contains(e.target) && !arrow.contains(e.target) && !listContainer.contains(e.target)) {
+                    listContainer.classList.add('hidden');
+                }
+            });
         },
 
         calculateAdditionalMetrics: function(strategies, mistakes) {
@@ -5167,10 +5875,28 @@
                 document.getElementById('field-trade').value = trade.trade || "";
                 document.getElementById('field-direction').value = trade.direction || "";
                 document.getElementById('field-strategy').value = trade.strategy || "";
+                document.getElementById('field-source').value = trade.source || "";
                 document.getElementById('field-capital').value = (trade.capital !== undefined && trade.capital !== null) ? trade.capital : "";
                 document.getElementById('field-leverage').value = (trade.leverage !== undefined && trade.leverage !== null) ? trade.leverage : "";
-                document.getElementById('field-roe').value = (trade.roe !== undefined && trade.roe !== null) ? trade.roe : "";
-                document.getElementById('field-pl').value = (trade.pl !== undefined && trade.pl !== null) ? trade.pl : "";
+                if (window.innerWidth <= 768) {
+                    const roeVal = trade.roe !== undefined && trade.roe !== null ? parseFloat(trade.roe) : null;
+                    const plVal = trade.pl !== undefined && trade.pl !== null ? parseFloat(trade.pl) : null;
+                    
+                    document.getElementById('field-roe').value = roeVal !== null ? Math.abs(roeVal) : "";
+                    document.getElementById('field-pl').value = plVal !== null ? Math.abs(plVal) : "";
+                    
+                    let resultType = 'profit';
+                    if ((roeVal !== null && roeVal < 0) || (plVal !== null && plVal < 0)) {
+                        resultType = 'loss';
+                    } else if (roeVal === 0 && plVal === 0) {
+                        resultType = 'neutral';
+                    }
+                    const radio = document.querySelector(`input[name="mobile-trade-result"][value="${resultType}"]`);
+                    if (radio) radio.checked = true;
+                } else {
+                    document.getElementById('field-roe').value = (trade.roe !== undefined && trade.roe !== null) ? trade.roe : "";
+                    document.getElementById('field-pl').value = (trade.pl !== undefined && trade.pl !== null) ? trade.pl : "";
+                }
                 document.getElementById('field-notes').value = trade.notes || "";
 
                 // Custom fields
@@ -5180,12 +5906,29 @@
                 title.textContent = "Record Trade";
                 document.getElementById('trade-id-field').value = "";
                 this.renderCustomFieldsInModal(null);
+                if (window.innerWidth <= 768) {
+                    const profitRadio = document.querySelector('input[name="mobile-trade-result"][value="profit"]');
+                    if (profitRadio) profitRadio.checked = true;
+                }
+            }
+
+            // Set up mobile-only delete button in modal footer
+            const deleteBtn = document.getElementById('modal-delete-trade-btn');
+            if (deleteBtn) {
+                if (trade) {
+                    deleteBtn.classList.remove('hidden');
+                    deleteBtn.onclick = () => {
+                        this.deleteTrade(trade.id);
+                    };
+                } else {
+                    deleteBtn.classList.add('hidden');
+                }
             }
 
             // Check if editing a trade that has advanced data filled, and auto-expand if true
             let hasAdvancedData = false;
             if (trade) {
-                if (trade.strategy || (trade.capital !== undefined && trade.capital !== null && trade.capital !== "") || trade.rating || (trade.mistakes && trade.mistakes.length > 0)) {
+                if (trade.strategy || trade.source || (trade.capital !== undefined && trade.capital !== null && trade.capital !== "") || trade.rating || (trade.mistakes && trade.mistakes.length > 0)) {
                     hasAdvancedData = true;
                 } else {
                     const customCols = state.columns.filter(c => c.isCustom);
@@ -5284,10 +6027,26 @@
             const trade = (rawTrade && rawTrade.trim()) ? rawTrade.toUpperCase().trim() : "";
             const direction = formData.get('direction') || "";
             const strategy = (formData.get('strategy') || "").trim();
+            const source = (formData.get('source') || "").trim();
             const capital = formData.get('capital') !== "" && formData.get('capital') !== null ? parseFloat(formData.get('capital')) : null;
             const leverage = formData.get('leverage') !== "" && formData.get('leverage') !== null ? parseFloat(formData.get('leverage')) : null;
-            const roe = formData.get('roe') !== "" && formData.get('roe') !== null ? parseFloat(formData.get('roe')) : null;
-            const pl = formData.get('pl') !== "" && formData.get('pl') !== null ? parseFloat(formData.get('pl')) : null;
+            let roe = formData.get('roe') !== "" && formData.get('roe') !== null ? parseFloat(formData.get('roe')) : null;
+            let pl = formData.get('pl') !== "" && formData.get('pl') !== null ? parseFloat(formData.get('pl')) : null;
+
+            if (window.innerWidth <= 768) {
+                const resultType = form.querySelector('input[name="mobile-trade-result"]:checked')?.value || 'profit';
+                if (resultType === 'loss') {
+                    if (roe !== null) roe = -Math.abs(roe);
+                    if (pl !== null) pl = -Math.abs(pl);
+                } else if (resultType === 'profit') {
+                    if (roe !== null) roe = Math.abs(roe);
+                    if (pl !== null) pl = Math.abs(pl);
+                } else if (resultType === 'neutral') {
+                    roe = 0;
+                    pl = 0;
+                }
+            }
+
             const rating = formData.get('rating') || "";
             const notes = (formData.get('notes') || "").trim();
 
@@ -5296,7 +6055,6 @@
             const checks = form.querySelectorAll('input[name="mistakes"]:checked');
             checks.forEach(c => mistakes.push(c.value));
 
-            // Build object
             const tradeData = {
                 id,
                 date,
@@ -5309,8 +6067,17 @@
                 pl,
                 rating,
                 mistakes,
-                notes
+                notes,
+                source
             };
+
+            // Save strategy & source suggestions if new
+            if (strategy && !state.appSettings.savedStrategies.includes(strategy)) {
+                state.appSettings.savedStrategies.push(strategy);
+            }
+            if (source && !state.appSettings.savedSources.includes(source)) {
+                state.appSettings.savedSources.push(source);
+            }
 
             // Gather custom fields
             const customCols = state.columns.filter(c => c.isCustom);
@@ -5358,7 +6125,8 @@
                 "Are you sure you want to delete this trade record?",
                 () => {
                     state.trades = state.trades.filter(t => t.id !== tradeId);
-                    this.saveState();
+                    this.saveState(true);
+                    this.closeTradeModal();
                     this.renderAll();
                 }
             );
@@ -6296,10 +7064,15 @@
                 { id: 'metric-avg-win', label: 'Avg Win Card' },
                 { id: 'metric-avg-loss', label: 'Avg Loss Card' },
                 { id: 'metric-monthly-progress', label: 'Monthly Target Card' },
+                { id: 'metric-return-pct', label: 'Return Percentage Card' },
                 { id: 'chart-equity', label: 'Equity Curve Chart' },
                 { id: 'chart-target', label: 'Monthly target circle' },
                 { id: 'chart-pnl-dist', label: 'Profit/Loss Volume Bar' },
                 { id: 'chart-strategy', label: 'Strategy performance Chart' },
+                { id: 'chart-source-perf', label: 'Source Performance Chart' },
+                { id: 'chart-source-winrate', label: 'Source Win Rate List' },
+                { id: 'chart-source-count', label: 'Source Trade Count List' },
+                { id: 'chart-source-pnl', label: 'Source Net P&L List' },
                 { id: 'chart-mistakes', label: 'Mistakes analysis List' },
                 { id: 'chart-streaks', label: 'Streaks details Bar' },
                 { id: 'chart-monthly-perf', label: 'Monthly Performance Chart' },
@@ -6354,10 +7127,15 @@
                 'avg-win-card': 'card-avg-win',
                 'avg-loss-card': 'card-avg-loss',
                 'monthly-target-card': 'card-monthly-progress',
+                'return-pct-card': 'card-return-pct',
                 'chart-equity': 'widget-chart-equity',
                 'chart-target': 'widget-chart-target',
                 'chart-pnl-dist': 'widget-chart-pnl-dist',
                 'chart-strategy': 'widget-chart-strategy',
+                'chart-source-perf': 'widget-chart-source-perf',
+                'chart-source-winrate': 'widget-chart-source-winrate',
+                'chart-source-count': 'widget-chart-source-count',
+                'chart-source-pnl': 'widget-chart-source-pnl',
                 'chart-mistakes': 'widget-chart-mistakes',
                 'chart-streaks': 'widget-chart-streaks',
                 'chart-monthly-perf': 'widget-chart-monthly-perf',
@@ -6392,9 +7170,11 @@
                 const widgets = [
                     'card-total-pl', 'card-win-rate', 'card-total-trades',
                     'card-best-day', 'card-worst-day', 'card-avg-win',
-                    'card-avg-loss', 'card-monthly-progress',
+                    'card-avg-loss', 'card-monthly-progress', 'card-return-pct',
                     'widget-chart-equity', 'widget-chart-target', 'widget-chart-pnl-dist',
-                    'widget-chart-strategy', 'widget-chart-mistakes', 'widget-chart-streaks',
+                    'widget-chart-strategy', 'widget-chart-source-perf', 'widget-chart-source-winrate',
+                    'widget-chart-source-count', 'widget-chart-source-pnl',
+                    'widget-chart-mistakes', 'widget-chart-streaks',
                     'widget-chart-monthly-perf', 'widget-chart-win-rate-trend',
                     'widget-goals-wrapper', 'widget-corner-grid', 'widget-recent-trades',
                     'widget-personal-quote', 'widget-trading-rule', 'widget-current-focus'
@@ -7683,6 +8463,17 @@
         setupEventListeners: function() {
             const self = this;
 
+            // Automatically set ROE and P&L to 0 when Neutral is selected
+            document.addEventListener('change', (e) => {
+                if (e.target.name === 'mobile-trade-result' && e.target.value === 'neutral') {
+                    const roeField = document.getElementById('field-roe');
+                    const plField = document.getElementById('field-pl');
+                    if (roeField) roeField.value = '0';
+                    if (plField) plField.value = '0';
+                    self.isActiveModalDirty = true;
+                }
+            });
+
             // Listen to any input/change inside edit forms to mark modal as dirty
             document.addEventListener('input', (e) => {
                 if (e.target.closest('#trade-form') || 
@@ -7711,6 +8502,7 @@
                 resizeTimeout = setTimeout(() => {
                     self.drawEquityCurve();
                     self.drawWinRateTrend();
+                    self.drawReturnPctCurve();
                     if (self.vantaEffect && typeof self.vantaEffect.resize === 'function') {
                         self.vantaEffect.resize();
                     }
@@ -7748,8 +8540,14 @@
                 document.documentElement.style.overflow = '';
                 document.body.style.overflow = '';
 
-                if (pageId) {
-                    self.switchPage(pageId, false);
+                let targetPage = pageId;
+                if (!targetPage) {
+                    const currentPathName = window.location.pathname;
+                    const cleanPathName = currentPathName.length > 1 && currentPathName.endsWith('/') ? currentPathName.slice(0, -1) : currentPathName;
+                    targetPage = pathToPageMap[cleanPathName] || 'dashboard';
+                }
+                if (targetPage) {
+                    self.switchPage(targetPage, false);
                 }
             });
         }

@@ -10,10 +10,10 @@
     <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700;800&family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
     <!-- Google Material Symbols -->
     <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet" />
-    <link rel="icon" type="image/x-icon" href="favicon.ico">
-    <link rel="apple-touch-icon" sizes="180x180" href="favicon.png">
-    <link rel="icon" type="image/png" sizes="512x512" href="favicon.png">
-    <link rel="stylesheet" href="style.css">
+    <link rel="icon" type="image/x-icon" href="/favicon.ico">
+    <link rel="apple-touch-icon" sizes="180x180" href="/favicon.png">
+    <link rel="icon" type="image/png" sizes="512x512" href="/favicon.png">
+    <link rel="stylesheet" href="/style.css?v=4">
 </head>
 <body>
     <!-- AUTHENTICATION COMMAND CENTER -->
@@ -1136,6 +1136,81 @@
                 +1 Increment
             </button>
         </div>
+
+        <!-- Return Percentage Card -->
+        <div class="analytics-card span-8 draggable-widget" id="card-return-pct" data-widget-id="metric-return-pct">
+            <div class="analytics-card-header" style="display: flex; justify-content: space-between; align-items: flex-start; width: 100%;">
+                <div>
+                    <span class="analytics-card-tag">PERFORMANCE RATIO</span>
+                    <h3 class="analytics-card-title">Return Percentage</h3>
+                </div>
+                <div class="metric-value font-mono font-bold" id="metric-return-pct" style="font-size: 24px; line-height: 1; margin-top: 4px; color: var(--color-profit);">0.00%</div>
+            </div>
+            <div class="chart-wrapper" id="return-pct-curve-wrapper" style="position: relative; min-height: 200px; width: 100%;">
+                <!-- SVG Rendered Dynamically -->
+            </div>
+            <div class="chart-range-selector-wrapper" style="display: flex; flex-direction: column; gap: 8px; margin-top: 12px; width: 100%;">
+                <!-- Range Buttons -->
+                <div class="range-buttons-container" style="display: flex; gap: 4px; flex-wrap: wrap;">
+                    <button type="button" class="btn-range-return btn-range active" data-range="1D" onclick="app.setReturnPctRange('1D')">1D</button>
+                    <button type="button" class="btn-range-return btn-range" data-range="1W" onclick="app.setReturnPctRange('1W')">1W</button>
+                    <button type="button" class="btn-range-return btn-range" data-range="1M" onclick="app.setReturnPctRange('1M')">1M</button>
+                    <button type="button" class="btn-range-return btn-range" data-range="3M" onclick="app.setReturnPctRange('3M')">3M</button>
+                    <button type="button" class="btn-range-return btn-range" data-range="6M" onclick="app.setReturnPctRange('6M')">6M</button>
+                    <button type="button" class="btn-range-return btn-range" data-range="YTD" onclick="app.setReturnPctRange('YTD')">YTD</button>
+                    <button type="button" class="btn-range-return btn-range" data-range="1Y" onclick="app.setReturnPctRange('1Y')">1Y</button>
+                    <button type="button" class="btn-range-return btn-range" data-range="ALL" onclick="app.setReturnPctRange('ALL')">ALL</button>
+                    <button type="button" class="btn-range-return btn-range" data-range="CUSTOM" onclick="app.setReturnPctRange('CUSTOM')">Custom</button>
+                </div>
+                <!-- Custom Date Range Inputs -->
+                <div class="custom-range-inputs" id="return-pct-custom-inputs" style="display: none; gap: 8px; align-items: center; background: rgba(255,255,255,0.02); padding: 8px; border-radius: var(--radius-md); border: 1px solid var(--color-border); width: 100%;">
+                    <div style="display: flex; flex-direction: column; gap: 2px; flex: 1;">
+                        <span style="font-size: 10px; text-transform: uppercase; color: var(--color-secondary-text); font-weight: 700;">Start Date</span>
+                        <input type="date" id="return-pct-start-date" onchange="app.handleReturnPctCustomDateChange()" style="background: var(--color-bg); border: 1px solid var(--color-border); color: var(--color-primary-text); font-size: 12px; padding: 6px 10px; border-radius: var(--radius-sm); outline: none; width: 100%;">
+                    </div>
+                    <div style="display: flex; flex-direction: column; gap: 2px; flex: 1;">
+                        <span style="font-size: 10px; text-transform: uppercase; color: var(--color-secondary-text); font-weight: 700;">End Date</span>
+                        <input type="date" id="return-pct-end-date" onchange="app.handleReturnPctCustomDateChange()" style="background: var(--color-bg); border: 1px solid var(--color-border); color: var(--color-primary-text); font-size: 12px; padding: 6px 10px; border-radius: var(--radius-sm); outline: none; width: 100%;">
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Source Performance Chart -->
+        <div class="analytics-card span-6 draggable-widget" id="widget-chart-source-perf" data-widget-id="chart-source-perf">
+            <span class="analytics-card-tag">SOURCE ATTRIBUTION</span>
+            <h3 class="analytics-card-title mb-4">Source Performance</h3>
+            <div class="strategy-performance-chart" id="source-perf-container-dashboard">
+                <!-- Rendered Dynamically -->
+            </div>
+        </div>
+
+        <!-- Source Win Rate -->
+        <div class="analytics-card span-6 draggable-widget" id="widget-chart-source-winrate" data-widget-id="chart-source-winrate">
+            <span class="analytics-card-tag">SOURCE WIN RATE</span>
+            <h3 class="analytics-card-title mb-4">Source Win Rate</h3>
+            <div class="strategy-performance-chart" id="source-winrate-container-dashboard">
+                <!-- Rendered Dynamically -->
+            </div>
+        </div>
+
+        <!-- Source Trade Count -->
+        <div class="analytics-card span-6 draggable-widget" id="widget-chart-source-count" data-widget-id="chart-source-count">
+            <span class="analytics-card-tag">SOURCE TRADE VOLUME</span>
+            <h3 class="analytics-card-title mb-4">Source Trade Count</h3>
+            <div class="strategy-performance-chart" id="source-count-container-dashboard">
+                <!-- Rendered Dynamically -->
+            </div>
+        </div>
+
+        <!-- Source Net P&L -->
+        <div class="analytics-card span-6 draggable-widget" id="widget-chart-source-pnl" data-widget-id="chart-source-pnl">
+            <span class="analytics-card-tag">SOURCE RETURNS</span>
+            <h3 class="analytics-card-title mb-4">Source Net P&L</h3>
+            <div class="strategy-performance-chart" id="source-pnl-container-dashboard">
+                <!-- Rendered Dynamically -->
+            </div>
+        </div>
     </div>
 
     <!-- MODAL: RECORD TRADE -->
@@ -1173,6 +1248,23 @@
                             <label for="field-leverage">Leverage</label>
                             <input type="number" id="field-leverage" name="leverage" min="1" step="any" placeholder="1">
                         </div>
+                        <div class="form-group span-12 mobile-only-result-selector">
+                            <label>Trade Result</label>
+                            <div class="result-selector-options" style="display: flex; gap: 16px; margin-top: 4px;">
+                                <label style="display: flex; align-items: center; gap: 6px; cursor: pointer; text-transform: none; font-weight: 500; font-size: 13px; color: var(--color-primary-text);">
+                                    <input type="radio" name="mobile-trade-result" value="profit" checked style="accent-color: var(--color-accent-teal); cursor: pointer;">
+                                    Profit
+                                </label>
+                                <label style="display: flex; align-items: center; gap: 6px; cursor: pointer; text-transform: none; font-weight: 500; font-size: 13px; color: var(--color-primary-text);">
+                                    <input type="radio" name="mobile-trade-result" value="loss" style="accent-color: var(--color-loss); cursor: pointer;">
+                                    Loss
+                                </label>
+                                <label style="display: flex; align-items: center; gap: 6px; cursor: pointer; text-transform: none; font-weight: 500; font-size: 13px; color: var(--color-primary-text);">
+                                    <input type="radio" name="mobile-trade-result" value="neutral" style="accent-color: var(--color-secondary-text); cursor: pointer;">
+                                    Neutral
+                                </label>
+                            </div>
+                        </div>
                         <div class="form-group span-6">
                             <label for="field-roe">ROE (%)</label>
                             <input type="number" id="field-roe" name="roe" step="any" placeholder="15.5">
@@ -1198,19 +1290,33 @@
                     <!-- Collapsible Advanced Section -->
                     <div id="modal-advanced-fields" class="advanced-section">
                         <div class="form-grid" style="padding-top: 12px; border-top: 1px dashed var(--color-border);">
-                            <div class="form-group span-6">
+                            <div class="form-group span-6 custom-dropdown-container">
                                 <label for="field-strategy">Strategy</label>
-                                <input type="text" id="field-strategy" name="strategy" placeholder="e.g. Breakout, Scalping" list="strategy-suggestions">
-                                <datalist id="strategy-suggestions">
-                                    <option value="Breakout">
-                                    <option value="Scalping">
-                                    <option value="Trend Following">
-                                    <option value="Range Trading">
-                                </datalist>
+                                <div class="custom-dropdown-input-wrapper">
+                                    <input type="text" id="field-strategy" name="strategy" placeholder="e.g. Breakout, Scalping" autocomplete="off">
+                                    <button type="button" class="custom-dropdown-arrow" id="btn-strategy-dropdown" aria-label="Toggle Strategy List">
+                                        <span class="material-symbols-outlined">expand_more</span>
+                                    </button>
+                                </div>
+                                <div class="custom-dropdown-list hidden" id="strategy-dropdown-list">
+                                    <!-- Rendered dynamically in JS -->
+                                </div>
                             </div>
                             <div class="form-group span-6">
                                 <label for="field-capital">Capital ($)</label>
                                 <input type="number" id="field-capital" name="capital" min="0.01" step="any" placeholder="1000.00">
+                            </div>
+                            <div class="form-group span-12 custom-dropdown-container">
+                                <label for="field-source">Source</label>
+                                <div class="custom-dropdown-input-wrapper">
+                                    <input type="text" id="field-source" name="source" placeholder="e.g. Self-Analysis, Twitter/X" autocomplete="off">
+                                    <button type="button" class="custom-dropdown-arrow" id="btn-source-dropdown" aria-label="Toggle Source List">
+                                        <span class="material-symbols-outlined">expand_more</span>
+                                    </button>
+                                </div>
+                                <div class="custom-dropdown-list hidden" id="source-dropdown-list">
+                                    <!-- Rendered dynamically in JS -->
+                                </div>
                             </div>
                             <div class="form-group span-12">
                                 <label for="field-rating">Setup Rating</label>
@@ -1236,8 +1342,11 @@
                     </div>
                 </div>
                 
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" onclick="app.closeTradeModal()">Cancel</button>
+                <div class="modal-footer" style="display: flex; align-items: center; width: 100%; box-sizing: border-box; gap: 8px;">
+                    <button type="button" class="btn btn-danger hidden" id="modal-delete-trade-btn" aria-label="Delete Trade">
+                        <span class="material-symbols-outlined">delete</span>
+                    </button>
+                    <button type="button" class="btn btn-secondary" id="modal-cancel-trade-btn" onclick="app.closeTradeModal()">Cancel</button>
                     <button type="submit" class="btn btn-primary">Save Trade</button>
                 </div>
             </form>
@@ -1427,6 +1536,41 @@
                         <div class="text-group">
                             <span class="title">Strategy Performance Chart</span>
                             <span class="desc">Breakdown metrics by setup strategies</span>
+                        </div>
+                    </button>
+                    <button class="widget-select-btn" onclick="app.addWidgetToSection('return-pct-card')">
+                        <span class="material-symbols-outlined icon">percent</span>
+                        <div class="text-group">
+                            <span class="title">Return Percentage Card</span>
+                            <span class="desc">Portfolio return % in selected range</span>
+                        </div>
+                    </button>
+                    <button class="widget-select-btn" onclick="app.addWidgetToSection('chart-source-perf')">
+                        <span class="material-symbols-outlined icon">bar_chart</span>
+                        <div class="text-group">
+                            <span class="title">Source Performance Chart</span>
+                            <span class="desc">Breakdown metrics by trade sources</span>
+                        </div>
+                    </button>
+                    <button class="widget-select-btn" onclick="app.addWidgetToSection('chart-source-winrate')">
+                        <span class="material-symbols-outlined icon">target</span>
+                        <div class="text-group">
+                            <span class="title">Source Win Rate Card</span>
+                            <span class="desc">Win rates sorted by trade source</span>
+                        </div>
+                    </button>
+                    <button class="widget-select-btn" onclick="app.addWidgetToSection('chart-source-count')">
+                        <span class="material-symbols-outlined icon">reorder</span>
+                        <div class="text-group">
+                            <span class="title">Source Trade Count Card</span>
+                            <span class="desc">Trade frequency distribution by source</span>
+                        </div>
+                    </button>
+                    <button class="widget-select-btn" onclick="app.addWidgetToSection('chart-source-pnl')">
+                        <span class="material-symbols-outlined icon text-profit">payments</span>
+                        <div class="text-group">
+                            <span class="title">Source Net P&amp;L Card</span>
+                            <span class="desc">Total net returns sorted by source</span>
                         </div>
                     </button>
                     <button class="widget-select-btn" onclick="app.addWidgetToSection('chart-mistakes')">
@@ -1775,6 +1919,6 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r124/three.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/vanta/0.5.24/vanta.fog.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="app.js?v=3"></script>
+    <script src="/app.js?v=4"></script>
 </body>
 </html>
